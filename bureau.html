@@ -283,7 +283,7 @@
       </div>
 
       <!-- URL de base QR -->
-      <div class="bg-[#faf9f6] border border-zinc-200 rounded-md p-3">
+      <div class="hidden bg-[#faf9f6] border border-zinc-200 rounded-md p-3">
         <label for="qr-base-url" id="lbl-qr-base" class="block text-xs font-mono-tech font-medium text-zinc-700 mb-1">
           URL de base <code>GMAO.html</code> encodée dans les QR codes
         </label>
@@ -468,6 +468,7 @@
   <script>
     const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyb6KCNnCHE--6Mr2Q5e-dkTHYvaOF6enceq3-kc9oI5DMODfmcKoioIc45eru_OD0/exec';
     const QR_BASE_URL_STORAGE_KEY = 'gmao_qr_base_url';
+    const FIXED_GMAO_URL = 'https://zobryannrakotoniaina.github.io/gmao-qr/GMAO.html';
     const LANG_STORAGE_KEY = 'gmao_lang';
 
     const I18N = {
@@ -705,11 +706,12 @@
     const qrBaseUrlInput = document.getElementById('qr-base-url');
     const printStage = document.getElementById('print-stage');
 
-    const defaultGmaoUrl = new URL('GMAO.html', window.location.href).href;
-    qrBaseUrlInput.value = localStorage.getItem(QR_BASE_URL_STORAGE_KEY) || defaultGmaoUrl;
+    const defaultGmaoUrl = FIXED_GMAO_URL;
+    qrBaseUrlInput.value = FIXED_GMAO_URL;
+    localStorage.setItem(QR_BASE_URL_STORAGE_KEY, FIXED_GMAO_URL);
 
     qrBaseUrlInput.addEventListener('change', () => {
-      localStorage.setItem(QR_BASE_URL_STORAGE_KEY, qrBaseUrlInput.value.trim());
+      localStorage.setItem(QR_BASE_URL_STORAGE_KEY, qrBaseUrlInput.value.trim() || FIXED_GMAO_URL);
       updateSelectedQrCount();
     });
 
