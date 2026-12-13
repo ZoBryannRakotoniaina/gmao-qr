@@ -238,7 +238,7 @@
       </form>
     </section>
 
-    <!-- Parc machines + Filtres + Impression QR -->
+    <!-- Parc machines + Filtres + Impression QR + Export Excel -->
     <section class="panel rounded-lg p-5 sm:p-6 space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-3 pb-2 border-b border-zinc-200/80">
         <div>
@@ -246,6 +246,10 @@
           <p id="fleet-desc" class="text-xs sm:text-sm text-zinc-600 mt-0.5">Change le statut directement pour signaler un passage en maintenance/dépannage au bureau.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-export-machines" type="button"
+            class="bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-mono-tech font-medium px-3 py-1.5 rounded cursor-pointer transition">
+            <span id="btn-export-machines-label">Export Excel Machines</span>
+          </button>
           <button id="btn-print-selected-qr" type="button"
             class="bg-amber-700 hover:bg-amber-800 text-white text-xs font-mono-tech font-medium px-3 py-1.5 rounded cursor-pointer transition">
             <span id="btn-print-sel-label">Imprimer QR sélectionnés</span> (<span id="selected-qr-count">0</span>)
@@ -282,7 +286,7 @@
         </select>
       </div>
 
-      <!-- URL de base QR -->
+      <!-- URL de base QR (masquée côté interface, conservée en interne) -->
       <div class="hidden bg-[#faf9f6] border border-zinc-200 rounded-md p-3">
         <label for="qr-base-url" id="lbl-qr-base" class="block text-xs font-mono-tech font-medium text-zinc-700 mb-1">
           URL de base <code>GMAO.html</code> encodée dans les QR codes
@@ -331,6 +335,10 @@
             <option value="today">Aujourd'hui</option>
             <option value="all">Tout l'historique</option>
           </select>
+          <button id="btn-export-maint" type="button"
+            class="bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-mono-tech font-medium px-3 py-1.5 rounded cursor-pointer transition">
+            <span id="btn-export-maint-label">Export Excel Maintenances</span>
+          </button>
           <span id="maint-count" class="text-xs font-mono-tech font-medium bg-amber-100 text-amber-950 border border-amber-200 px-2.5 py-1 rounded">0</span>
         </div>
       </div>
@@ -515,6 +523,7 @@
         btnSaving: 'Enregistrement...',
         fleetTitle: 'Parc Machines & Statuts en temps réel',
         fleetDesc: 'Change le statut directement pour signaler un passage en maintenance/dépannage au bureau.',
+        btnExportMachines: 'Export Excel Machines',
         btnPrintSel: 'Imprimer QR sélectionnés',
         btnRefresh: 'Actualiser',
         phSearch: 'Rechercher ID, nom, série...',
@@ -546,6 +555,7 @@
         periodWeek: 'Cette semaine (7 jours)',
         periodToday: "Aujourd'hui",
         periodAll: "Tout l'historique",
+        btnExportMaint: 'Export Excel Maintenances',
         maintCountSuffix: 'intervention(s)',
         maintLoading: 'Chargement des interventions...',
         maintEmpty: 'Aucune intervention sur cette période.',
@@ -575,6 +585,7 @@
         qrLabelId: 'ID : ',
         confirmDelete: (id, nom) => `Supprimer la machine ${id} (${nom || 'Sans nom'}) de l'onglet Machines ?\nLes interventions déjà enregistrées resteront conservées dans l'onglet Rapports.`,
         alertSelectQr: 'Coche au moins une machine dans la liste pour imprimer un groupe de QR codes.',
+        alertEmptyExport: 'Aucune donnée à exporter pour la sélection actuelle.',
         addedSent: (id) => `Machine ${id} envoyée vers Google Sheets. Actualisation...`,
         errPrefix: 'Erreur : ',
         errUpdateStatus: 'Erreur de mise à jour statut : ',
@@ -624,6 +635,7 @@
         btnSaving: 'Saving...',
         fleetTitle: 'Machine Fleet & Real-Time Status',
         fleetDesc: 'Change status directly to flag maintenance or repair to the office.',
+        btnExportMachines: 'Export Machines Excel',
         btnPrintSel: 'Print selected QRs',
         btnRefresh: 'Refresh',
         phSearch: 'Search ID, name, serial...',
@@ -655,6 +667,7 @@
         periodWeek: 'This week (7 days)',
         periodToday: 'Today',
         periodAll: 'All history',
+        btnExportMaint: 'Export Maintenance Excel',
         maintCountSuffix: 'intervention(s)',
         maintLoading: 'Loading interventions...',
         maintEmpty: 'No interventions for this period.',
@@ -684,6 +697,7 @@
         qrLabelId: 'ID: ',
         confirmDelete: (id, nom) => `Delete machine ${id} (${nom || 'Unnamed'}) from the Machines sheet?\nPreviously recorded interventions will remain in the Reports sheet.`,
         alertSelectQr: 'Select at least one machine in the list to print a batch of QR codes.',
+        alertEmptyExport: 'No data to export for the current selection.',
         addedSent: (id) => `Machine ${id} sent to Google Sheets. Refreshing...`,
         errPrefix: 'Error: ',
         errUpdateStatus: 'Status update error: ',
@@ -736,6 +750,97 @@
       const d = new Date(val);
       if (isNaN(d.getTime())) return String(val);
       return d.toLocaleString(I18N[currentLang].locale, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    }
+
+    function csvCell(val) {
+      const s = String(val ?? '').replace(/"/g, '""');
+      return `"${s}"`;
+    }
+
+    function downloadExcelCsv(filename, headers, rows) {
+      const lines = [
+        headers.map(csvCell).join(';'),
+        ...rows.map(r => r.map(csvCell).join(';'))
+      ];
+      const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 500);
+    }
+
+    function getFilteredMaintenances() {
+      const period = document.getElementById('filter-period').value;
+      const now = new Date();
+      const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+      const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+
+      return allRapports.filter(r => {
+        if (period === 'all') return true;
+        const d = new Date(r.date_intervention);
+        if (isNaN(d.getTime())) return false;
+        if (period === 'today') return d >= startOfToday;
+        if (period === 'week') return d >= sevenDaysAgo;
+        if (period === 'month') return d >= startOfMonth;
+        return true;
+      });
+    }
+
+    function exportMachinesExcel() {
+      const t = I18N[currentLang];
+      const rowsData = getFilteredMachines();
+      if (!rowsData.length) {
+        alert(t.alertEmptyExport);
+        return;
+      }
+
+      const headers = [
+        'ID', 'Nom', 'Zone', 'Statut', 'Criticite',
+        'Date arrivee', 'Fabricant / Modele', 'Numero de serie',
+        'Frequence preventive', 'Specifications', 'Note etat'
+      ];
+
+      const rows = rowsData.map(m => [
+        m.id || '',
+        m.nom || '',
+        m.zone || '',
+        m.statut || '',
+        m.criticite || 'Moyenne',
+        normalizeDateInput(m.date_arrivee) || (m.date_arrivee || ''),
+        m.fabricant_modele || '',
+        m.numero_serie || '',
+        m.frequence_preventive || '',
+        m.specs || '',
+        m.note_etat || ''
+      ]);
+
+      const stamp = new Date().toISOString().slice(0, 10);
+      downloadExcelCsv(`parc_machines_${stamp}.csv`, headers, rows);
+    }
+
+    function exportMaintenancesExcel() {
+      const t = I18N[currentLang];
+      const period = document.getElementById('filter-period').value;
+      const rowsData = getFilteredMaintenances();
+      if (!rowsData.length) {
+        alert(t.alertEmptyExport);
+        return;
+      }
+
+      const headers = ['Machine ID', 'Type', 'Date intervention', 'Description', 'Technicien'];
+      const rows = rowsData.map(r => [
+        r.machine_id || '',
+        r.type || t.defaultInterv,
+        formatDateTime(r.date_intervention),
+        r.desc || '',
+        r.tech || ''
+      ]);
+
+      const stamp = new Date().toISOString().slice(0, 10);
+      downloadExcelCsv(`maintenances_${period}_${stamp}.csv`, headers, rows);
     }
 
     function buildMachineUrl(machineId) {
@@ -963,24 +1068,9 @@
 
     function renderMaintenances() {
       const t = I18N[currentLang];
-      const period = document.getElementById('filter-period').value;
       const listEl = document.getElementById('maint-list');
       const countEl = document.getElementById('maint-count');
-
-      const now = new Date();
-      const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-      const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
-      const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-
-      const filtered = allRapports.filter(r => {
-        if (period === 'all') return true;
-        const d = new Date(r.date_intervention);
-        if (isNaN(d.getTime())) return false;
-        if (period === 'today') return d >= startOfToday;
-        if (period === 'week') return d >= sevenDaysAgo;
-        if (period === 'month') return d >= startOfMonth;
-        return true;
-      });
+      const filtered = getFilteredMaintenances();
 
       countEl.textContent = `${filtered.length} ${t.maintCountSuffix}`;
 
@@ -1232,6 +1322,7 @@
       document.getElementById('m-submit-label').textContent = t.btnSaveMachine;
       document.getElementById('fleet-title').textContent = t.fleetTitle;
       document.getElementById('fleet-desc').textContent = t.fleetDesc;
+      document.getElementById('btn-export-machines-label').textContent = t.btnExportMachines;
       document.getElementById('btn-print-sel-label').textContent = t.btnPrintSel;
       document.getElementById('btn-refresh').textContent = t.btnRefresh;
       document.getElementById('search-machine').placeholder = t.phSearch;
@@ -1247,6 +1338,7 @@
       document.getElementById('th-action').textContent = t.thAction;
       document.getElementById('maint-log-title').textContent = t.maintLogTitle;
       document.getElementById('maint-log-desc').textContent = t.maintLogDesc;
+      document.getElementById('btn-export-maint-label').textContent = t.btnExportMaint;
       document.getElementById('edit-badge').textContent = t.editBadge;
       document.getElementById('edit-modal-title').textContent = t.editTitle;
       document.getElementById('lbl-edit-nom').textContent = t.lblEditNom;
@@ -1353,6 +1445,8 @@
     }
 
     document.getElementById('btn-refresh').addEventListener('click', () => loadDashboard(true));
+    document.getElementById('btn-export-machines').addEventListener('click', exportMachinesExcel);
+    document.getElementById('btn-export-maint').addEventListener('click', exportMaintenancesExcel);
     document.getElementById('search-machine').addEventListener('input', renderMachinesTable);
     document.getElementById('filter-statut').addEventListener('change', renderMachinesTable);
     document.getElementById('filter-zone').addEventListener('change', renderMachinesTable);
