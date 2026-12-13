@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ATELIER QR — Portail de Maintenance</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --paper: #f6f4ef;
+      --surface: #ffffff;
+      --surface-alt: #efece4;
+      --ink: #18181b;
+      --muted: #52525b;
+      --line: #d6d2c9;
+      --line-strong: #18181b;
+      --accent: #b45309;
+      --accent-soft: #fef3c7;
+    }
+    body {
+      font-family: 'IBM Plex Sans', sans-serif;
+      background-color: var(--paper);
+      color: var(--ink);
+      background-image: linear-gradient(to right, rgba(24, 24, 27, 0.03) 1px, transparent 1px),
+                        linear-gradient(to bottom, rgba(24, 24, 27, 0.03) 1px, transparent 1px);
+      background-size: 32px 32px;
+    }
+    .font-serif-editorial {
+      font-family: 'Fraunces', Georgia, serif;
+    }
+    .font-mono-tech {
+      font-family: 'IBM Plex Mono', monospace;
+    }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      box-shadow: 0 1px 2px rgba(24, 24, 27, 0.04);
+    }
+    .panel-link {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      transition: border-color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
+    }
+    .panel-link:hover {
+      border-color: var(--line-strong);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px -12px rgba(24, 24, 27, 0.25);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- En-tête commun -->
+  <header class="max-w-5xl w-full mx-auto px-4 sm:px-6 pt-6">
+    <nav class="panel rounded-lg px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-8 h-8 rounded bg-zinc-900 text-amber-400 flex items-center justify-center font-mono-tech text-xs font-semibold tracking-tighter">
+          AQ
+        </div>
+        <div class="flex items-baseline gap-2.5">
+          <span class="font-serif-editorial text-lg font-bold tracking-tight text-zinc-900">ATELIER QR</span>
+          <span id="nav-badge" class="hidden sm:inline-block text-[11px] font-mono-tech uppercase tracking-wider text-zinc-600 border-l border-zinc-300 pl-2.5">
+            Maintenance Platform
+          </span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2.5">
+        <div class="inline-flex rounded border border-zinc-300 bg-zinc-100 p-0.5 text-xs font-mono-tech font-medium" role="group" aria-label="Language selector">
+          <button type="button" id="lang-fr" class="px-2.5 py-1 rounded-[3px] cursor-pointer transition bg-zinc-900 text-white">FR</button>
+          <button type="button" id="lang-en" class="px-2.5 py-1 rounded-[3px] cursor-pointer transition text-zinc-700 hover:text-zinc-900">EN</button>
+        </div>
+        <span id="live-status" class="text-xs font-mono-tech bg-zinc-100 border border-zinc-300 px-3 py-1 rounded text-zinc-700">
+          Connexion Google Sheets...
+        </span>
+      </div>
+    </nav>
+  </header>
+
+  <main class="max-w-5xl w-full mx-auto px-4 sm:px-6 py-7 space-y-6 flex-1">
+
+    <!-- Bloc principal -->
+    <section class="panel rounded-lg p-6 sm:p-8">
+      <div class="inline-flex items-center gap-2 text-[11px] font-mono-tech uppercase tracking-widest text-amber-900 bg-amber-100/90 border border-amber-300/80 px-2.5 py-1 rounded mb-5">
+        <span class="w-1.5 h-1.5 rounded-full bg-amber-700"></span>
+        <span id="hero-tag">QR Asset & Maintenance Hub</span>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-7 items-center">
+        <div class="lg:col-span-7 space-y-4">
+          <h1 id="hero-title" class="font-serif-editorial text-3xl sm:text-5xl font-bold tracking-tight text-zinc-900 leading-[1.12]">
+            Moins d'arrêts imprévus.<br />
+            Suivi clair. <span class="text-amber-800 underline decoration-amber-400/80 decoration-2 underline-offset-4">Intervention</span> plus rapide.
+          </h1>
+          <p id="hero-desc" class="text-sm sm:text-base text-zinc-600 max-w-xl leading-relaxed">
+            Supervisez le parc machines depuis le bureau, identifiez les équipements en alerte et mettez à jour l'historique terrain en scannant le QR code de chaque machine.
+          </p>
+          <div class="flex flex-wrap items-center gap-3 pt-2">
+            <a href="bureau.html" class="bg-zinc-900 hover:bg-zinc-800 text-white font-mono-tech text-xs sm:text-sm font-medium px-4 py-2.5 rounded inline-flex items-center gap-2 transition">
+              <span id="btn-open-office">Ouvrir le bureau</span>
+              <span aria-hidden="true">→</span>
+            </a>
+            <a href="GMAO.html" class="bg-white hover:bg-zinc-50 text-zinc-900 border border-zinc-300 hover:border-zinc-900 font-mono-tech text-xs sm:text-sm font-medium px-4 py-2.5 rounded inline-flex items-center gap-2 transition">
+              <span id="btn-open-field">Vue terrain</span>
+              <span aria-hidden="true">→</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Indicateurs du parc -->
+        <div class="lg:col-span-5 space-y-3">
+          <div class="bg-[#faf9f6] border border-zinc-200 rounded-md p-4 flex items-center justify-between">
+            <div>
+              <span id="stat-machines-label" class="text-[11px] font-mono-tech uppercase tracking-wider text-zinc-500 block">Équipements enregistrés</span>
+              <span id="stat-machines" class="font-serif-editorial text-3xl font-bold text-zinc-900 mt-1 block">--</span>
+            </div>
+            <span class="font-mono-tech text-xs text-zinc-500 bg-white border border-zinc-200 px-2.5 py-1 rounded">PARC</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div class="bg-red-50/60 border border-red-200/90 rounded-md p-3.5">
+              <span id="stat-arret-label" class="text-[10px] font-mono-tech uppercase tracking-wider text-red-800 block">À l'arrêt / Panne</span>
+              <span id="stat-arret" class="font-serif-editorial text-2xl font-bold text-red-800 mt-1 block">--</span>
+            </div>
+            <div class="bg-amber-50/80 border border-amber-300/80 rounded-md p-3.5">
+              <span id="stat-maint-label" class="text-[10px] font-mono-tech uppercase tracking-wider text-amber-900 block">En maintenance</span>
+              <span id="stat-maint" class="font-serif-editorial text-2xl font-bold text-amber-950 mt-1 block">--</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Accès principaux -->
+    <section class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <a href="bureau.html" class="group panel-link rounded-lg p-6 flex flex-col justify-between gap-4">
+        <div class="space-y-2.5">
+          <span id="card-office-tag" class="inline-block text-[11px] font-mono-tech uppercase tracking-wider text-zinc-700 bg-zinc-100 border border-zinc-200 px-2.5 py-0.5 rounded">
+            Administration & Bureau
+          </span>
+          <h2 id="card-office-title" class="font-serif-editorial text-2xl font-bold text-zinc-900">
+            Bureau de Maintenance
+          </h2>
+          <p id="card-office-desc" class="text-sm text-zinc-600 leading-relaxed">
+            Ajouter, modifier ou supprimer des machines, suivre les alertes et statuts en direct, filtrer les maintenances et imprimer les QR codes.
+          </p>
+        </div>
+        <span class="font-mono-tech text-xs font-medium text-zinc-900 inline-flex items-center gap-1.5 group-hover:translate-x-0.5 transition">
+          <span id="card-office-cta">Accéder au bureau</span>
+          <span>→</span>
+        </span>
+      </a>
+
+      <a href="GMAO.html" class="group panel-link rounded-lg p-6 flex flex-col justify-between gap-4">
+        <div class="space-y-2.5">
+          <span id="card-field-tag" class="inline-block text-[11px] font-mono-tech uppercase tracking-wider text-amber-950 bg-amber-100 border border-amber-200 px-2.5 py-0.5 rounded">
+            Intervention Terrain
+          </span>
+          <h2 id="card-field-title" class="font-serif-editorial text-2xl font-bold text-zinc-900">
+            Fiche Machine & Historique
+          </h2>
+          <p id="card-field-desc" class="text-sm text-zinc-600 leading-relaxed">
+            Consulter la fiche technique d'une machine (via QR code ou sélecteur), parcourir l'historique et enregistrer un rapport d'intervention.
+          </p>
+        </div>
+        <span class="font-mono-tech text-xs font-medium text-zinc-900 inline-flex items-center gap-1.5 group-hover:translate-x-0.5 transition">
+          <span id="card-field-cta">Accéder à la vue terrain</span>
+          <span>→</span>
+        </span>
+      </a>
+    </section>
+
+  </main>
+
+  <script>
+    const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyb6KCNnCHE--6Mr2Q5e-dkTHYvaOF6enceq3-kc9oI5DMODfmcKoioIc45eru_OD0/exec';
+    const LANG_STORAGE_KEY = 'gmao_lang';
+
+    const I18N = {
+      fr: {
+        pageTitle: 'ATELIER QR — Portail de Maintenance',
+        navBadge: 'Maintenance Platform',
+        statusConnecting: 'Connexion Google Sheets...',
+        statusSynced: '● Synchronisé Google Sheets',
+        statusOffline: '✕ Hors ligne / Vérifier URL script',
+        heroTag: 'QR Asset & Maintenance Hub',
+        heroTitle: "Moins d'arrêts imprévus.<br />Suivi clair. <span class=\"text-amber-800 underline decoration-amber-400/80 decoration-2 underline-offset-4\">Intervention</span> plus rapide.",
+        heroDesc: "Supervisez le parc machines depuis le bureau, identifiez les équipements en alerte et mettez à jour l'historique terrain en scannant le QR code de chaque machine.",
+        btnOpenOffice: 'Ouvrir le bureau',
+        btnOpenField: 'Vue terrain',
+        statMachines: 'Équipements enregistrés',
+        statArret: "À l'arrêt / Panne",
+        statMaint: 'En maintenance',
+        cardOfficeTag: 'Administration & Bureau',
+        cardOfficeTitle: 'Bureau de Maintenance',
+        cardOfficeDesc: 'Ajouter, modifier ou supprimer des machines, suivre les alertes et statuts en direct, filtrer les maintenances et imprimer les QR codes.',
+        cardOfficeCta: 'Accéder au bureau',
+        cardFieldTag: 'Intervention Terrain',
+        cardFieldTitle: 'Fiche Machine & Historique',
+        cardFieldDesc: "Consulter la fiche technique d'une machine (via QR code ou sélecteur), parcourir l'historique et enregistrer un rapport d'intervention.",
+        cardFieldCta: 'Accéder à la vue terrain'
+      },
+      en: {
+        pageTitle: 'ATELIER QR — Maintenance Portal',
+        navBadge: 'Maintenance Platform',
+        statusConnecting: 'Connecting to Google Sheets...',
+        statusSynced: '● Synced with Google Sheets',
+        statusOffline: '✕ Offline / Check script URL',
+        heroTag: 'QR Asset & Maintenance Hub',
+        heroTitle: 'Fewer unplanned stops.<br />Clear tracking. <span class="text-amber-800 underline decoration-amber-400/80 decoration-2 underline-offset-4">Faster</span> response.',
+        heroDesc: 'Monitor equipment from the office, spot alerts quickly, and update field maintenance history by scanning each machine QR code.',
+        btnOpenOffice: 'Open office',
+        btnOpenField: 'Field view',
+        statMachines: 'Registered equipment',
+        statArret: 'Stopped / Fault',
+        statMaint: 'In maintenance',
+        cardOfficeTag: 'Administration & Office',
+        cardOfficeTitle: 'Maintenance Office',
+        cardOfficeDesc: 'Add, edit, or delete machines, monitor live alerts and statuses, filter maintenance logs, and print QR codes.',
+        cardOfficeCta: 'Go to office',
+        cardFieldTag: 'Field Intervention',
+        cardFieldTitle: 'Machine Sheet & History',
+        cardFieldDesc: 'View a machine technical sheet (via QR code or selector), browse history, and log a maintenance report.',
+        cardFieldCta: 'Go to field view'
+      }
+    };
+
+    let currentLang = localStorage.getItem(LANG_STORAGE_KEY) === 'en' ? 'en' : 'fr';
+    let lastSyncState = null;
+
+    function updateStatusBadge() {
+      const liveStatus = document.getElementById('live-status');
+      const t = I18N[currentLang];
+      if (lastSyncState === 'synced') {
+        liveStatus.textContent = t.statusSynced;
+        liveStatus.className = 'text-xs font-mono-tech bg-emerald-50 border border-emerald-300 px-3 py-1 rounded text-emerald-900 font-medium';
+      } else if (lastSyncState === 'offline') {
+        liveStatus.textContent = t.statusOffline;
+        liveStatus.className = 'text-xs font-mono-tech bg-red-50 border border-red-200 px-3 py-1 rounded text-red-800 font-medium';
+      } else {
+        liveStatus.textContent = t.statusConnecting;
+        liveStatus.className = 'text-xs font-mono-tech bg-zinc-100 border border-zinc-300 px-3 py-1 rounded text-zinc-700';
+      }
+    }
+
+    function applyLanguage(lang) {
+      currentLang = lang === 'en' ? 'en' : 'fr';
+      localStorage.setItem(LANG_STORAGE_KEY, currentLang);
+      document.documentElement.lang = currentLang;
+
+      const t = I18N[currentLang];
+      document.title = t.pageTitle;
+      document.getElementById('nav-badge').textContent = t.navBadge;
+      document.getElementById('hero-tag').textContent = t.heroTag;
+      document.getElementById('hero-title').innerHTML = t.heroTitle;
+      document.getElementById('hero-desc').textContent = t.heroDesc;
+      document.getElementById('btn-open-office').textContent = t.btnOpenOffice;
+      document.getElementById('btn-open-field').textContent = t.btnOpenField;
+      document.getElementById('stat-machines-label').textContent = t.statMachines;
+      document.getElementById('stat-arret-label').textContent = t.statArret;
+      document.getElementById('stat-maint-label').textContent = t.statMaint;
+      document.getElementById('card-office-tag').textContent = t.cardOfficeTag;
+      document.getElementById('card-office-title').textContent = t.cardOfficeTitle;
+      document.getElementById('card-office-desc').textContent = t.cardOfficeDesc;
+      document.getElementById('card-office-cta').textContent = t.cardOfficeCta;
+      document.getElementById('card-field-tag').textContent = t.cardFieldTag;
+      document.getElementById('card-field-title').textContent = t.cardFieldTitle;
+      document.getElementById('card-field-desc').textContent = t.cardFieldDesc;
+      document.getElementById('card-field-cta').textContent = t.cardFieldCta;
+
+      const frBtn = document.getElementById('lang-fr');
+      const enBtn = document.getElementById('lang-en');
+      frBtn.className = currentLang === 'fr'
+        ? 'px-2.5 py-1 rounded-[3px] cursor-pointer transition bg-zinc-900 text-white'
+        : 'px-2.5 py-1 rounded-[3px] cursor-pointer transition text-zinc-700 hover:text-zinc-900';
+      enBtn.className = currentLang === 'en'
+        ? 'px-2.5 py-1 rounded-[3px] cursor-pointer transition bg-zinc-900 text-white'
+        : 'px-2.5 py-1 rounded-[3px] cursor-pointer transition text-zinc-700 hover:text-zinc-900';
+
+      updateStatusBadge();
+    }
+
+    document.getElementById('lang-fr').addEventListener('click', () => applyLanguage('fr'));
+    document.getElementById('lang-en').addEventListener('click', () => applyLanguage('en'));
+    applyLanguage(currentLang);
+
+    async function loadSummary() {
+      try {
+        const res = await fetch(APPS_SCRIPT_URL);
+        const data = await res.json();
+        const machines = data.machines || [];
+
+        const arret = machines.filter(m => {
+          const s = String(m.statut || '').toLowerCase();
+          return s.includes('arrêt') || s.includes('arret');
+        }).length;
+
+        const maint = machines.filter(m => {
+          const s = String(m.statut || '').toLowerCase();
+          return s.includes('maintenance');
+        }).length;
+
+        document.getElementById('stat-machines').textContent = machines.length;
+        document.getElementById('stat-arret').textContent = arret;
+        document.getElementById('stat-maint').textContent = maint;
+
+        lastSyncState = 'synced';
+        updateStatusBadge();
+      } catch (err) {
+        lastSyncState = 'offline';
+        updateStatusBadge();
+      }
+    }
+
+    loadSummary();
+  </script>
+</body>
+</html>

@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ATELIER QR — Fiche Machine</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --paper: #f6f4ef;
+      --surface: #ffffff;
+      --ink: #18181b;
+      --line: #d6d2c9;
+    }
+    body {
+      font-family: 'IBM Plex Sans', sans-serif;
+      background-color: var(--paper);
+      color: var(--ink);
+      background-image: linear-gradient(to right, rgba(24, 24, 27, 0.03) 1px, transparent 1px),
+                        linear-gradient(to bottom, rgba(24, 24, 27, 0.03) 1px, transparent 1px);
+      background-size: 32px 32px;
+    }
+    .font-serif-editorial {
+      font-family: 'Fraunces', Georgia, serif;
+    }
+    .font-mono-tech {
+      font-family: 'IBM Plex Mono', monospace;
+    }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      box-shadow: 0 1px 2px rgba(24, 24, 27, 0.04);
+    }
+    .machine-pick-card {
+      background: #ffffff;
+      border: 1px solid var(--line);
+      box-shadow: 0 1px 2px rgba(24, 24, 27, 0.04);
+      transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+    }
+    .machine-pick-card:hover {
+      transform: translateY(-2px);
+      border-color: #18181b;
+      box-shadow: 0 4px 10px rgba(24, 24, 27, 0.08);
+    }
+    .input-field {
+      border: 1px solid #c7c2b6;
+      background-color: #ffffff;
+      border-radius: 0.375rem;
+      transition: border-color 0.14s ease, box-shadow 0.14s ease;
+    }
+    .input-field:focus {
+      outline: none;
+      border-color: #18181b;
+      box-shadow: 0 0 0 2px rgba(180, 83, 9, 0.16);
+    }
+  </style>
+</head>
+<body class="min-h-screen">
+
+  <header class="max-w-3xl mx-auto px-4 pt-6">
+    <div class="panel rounded-lg px-4 py-3.5 flex flex-wrap items-center justify-between gap-2.5">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="w-6 h-6 rounded bg-zinc-900 text-amber-400 inline-flex items-center justify-center font-mono-tech text-[11px] font-semibold">
+            AQ
+          </span>
+          <span id="hdr-badge" class="text-[11px] font-mono-tech uppercase tracking-wider text-amber-950 bg-amber-100 border border-amber-200 px-2 py-0.5 rounded">
+            GMAO Terrain
+          </span>
+          <a id="hdr-home" href="index.html" class="text-xs font-mono-tech text-zinc-600 hover:text-zinc-900 underline underline-offset-2">
+            Accueil
+          </a>
+        </div>
+        <h1 id="hdr-title" class="font-serif-editorial text-2xl font-bold tracking-tight text-zinc-900 mt-1.5">
+          Maintenance & Historique Machine
+        </h1>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <div class="inline-flex rounded border border-zinc-300 bg-zinc-100 p-0.5 text-xs font-mono-tech font-medium" role="group" aria-label="Language selector">
+          <button type="button" id="lang-fr" class="px-2.5 py-1 rounded-[3px] cursor-pointer transition bg-zinc-900 text-white">FR</button>
+          <button type="button" id="lang-en" class="px-2.5 py-1 rounded-[3px] cursor-pointer transition text-zinc-700 hover:text-zinc-900">EN</button>
+        </div>
+        <a id="hdr-office" href="bureau.html" class="text-xs font-mono-tech font-medium bg-white hover:bg-zinc-50 border border-zinc-300 hover:border-zinc-900 px-2.5 py-1.5 rounded text-zinc-900 transition">
+          Bureau →
+        </a>
+        <span id="machine-badge-id" class="text-xs font-mono-tech font-semibold bg-zinc-900 px-2.5 py-1.5 rounded text-amber-400">--</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-3xl mx-auto p-4 space-y-5">
+
+    <div id="status-box" class="panel rounded-lg p-5 text-sm font-mono-tech text-zinc-700">
+      Chargement des données depuis Google Sheets...
+    </div>
+
+    <div id="selector-box" class="hidden panel rounded-lg p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200/80 pb-3">
+        <div>
+          <h2 id="sel-heading" class="font-serif-editorial text-xl font-bold text-zinc-900">Machines disponibles</h2>
+          <p id="sel-prompt" class="text-xs text-zinc-600 mt-0.5">Aucun identifiant machine détecté dans l'URL (ex. <code>?id=MACH-01</code>). Choisissez une carte :</p>
+        </div>
+        <span id="sel-count" class="text-xs font-mono-tech font-medium bg-amber-100 text-amber-950 border border-amber-200 px-2.5 py-0.5 rounded">0</span>
+      </div>
+
+      <div id="machine-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+    </div>
+
+    <section id="machine-card" class="hidden panel rounded-lg p-5 sm:p-6 space-y-4">
+      <div class="flex items-start justify-between gap-3 border-b border-zinc-200 pb-3.5">
+        <div>
+          <p id="m-zone" class="text-xs font-mono-tech uppercase tracking-wider text-zinc-500"></p>
+          <h2 id="m-nom" class="font-serif-editorial text-3xl font-bold text-zinc-900 mt-0.5"></h2>
+        </div>
+        <div class="flex flex-col items-end gap-1.5">
+          <span id="m-statut" class="text-xs font-mono-tech font-medium px-3 py-1 rounded whitespace-nowrap"></span>
+          <span id="m-criticite" class="text-[11px] font-mono-tech font-medium px-2.5 py-0.5 rounded bg-zinc-100 text-zinc-800 border border-zinc-200"></span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+        <div class="bg-[#faf9f6] border border-zinc-200 rounded-md p-3">
+          <span id="lbl-m-date" class="font-mono-tech uppercase tracking-wider text-zinc-500 block">Date d'arrivée usine</span>
+          <span id="m-date-arrivee" class="text-sm font-medium text-zinc-900 mt-0.5 block"></span>
+        </div>
+        <div class="bg-[#faf9f6] border border-zinc-200 rounded-md p-3">
+          <span id="lbl-m-fab" class="font-mono-tech uppercase tracking-wider text-zinc-500 block">Fabricant / Modèle</span>
+          <span id="m-fabricant" class="text-sm font-medium text-zinc-900 mt-0.5 block"></span>
+        </div>
+        <div class="bg-[#faf9f6] border border-zinc-200 rounded-md p-3">
+          <span id="lbl-m-serie" class="font-mono-tech uppercase tracking-wider text-zinc-500 block">N° de série</span>
+          <span id="m-serie" class="text-sm font-mono-tech font-medium text-zinc-900 mt-0.5 block"></span>
+        </div>
+        <div class="bg-[#faf9f6] border border-zinc-200 rounded-md p-3">
+          <span id="lbl-m-freq" class="font-mono-tech uppercase tracking-wider text-zinc-500 block">Fréquence préventive</span>
+          <span id="m-frequence" class="text-sm font-medium text-zinc-900 mt-0.5 block"></span>
+        </div>
+      </div>
+
+      <div class="bg-[#faf9f6] border border-zinc-200 rounded-md p-3.5">
+        <p id="lbl-m-specs" class="text-xs font-mono-tech uppercase tracking-wider text-zinc-500 mb-1">Spécifications techniques</p>
+        <p id="m-specs" class="text-sm text-zinc-900"></p>
+      </div>
+
+      <div id="m-note-box" class="hidden bg-amber-50/90 border border-amber-200 rounded-md p-3.5">
+        <p id="lbl-m-note" class="text-xs font-mono-tech uppercase tracking-wider text-amber-950 mb-0.5">Note / État rapide</p>
+        <p id="m-note" class="text-sm font-medium text-zinc-900"></p>
+      </div>
+    </section>
+
+    <section id="form-section" class="hidden panel rounded-lg p-5 sm:p-6">
+      <div class="flex items-center gap-2.5 mb-4 pb-3 border-b border-zinc-200/80">
+        <span class="w-6 h-6 rounded bg-amber-100 border border-amber-300 text-amber-950 inline-flex items-center justify-center font-mono-tech text-xs font-semibold">+</span>
+        <h3 id="form-title" class="font-serif-editorial text-2xl font-bold text-zinc-900">Nouveau rapport d'intervention</h3>
+      </div>
+
+      <form id="rapport-form" class="space-y-3.5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label for="tech" id="lbl-tech" class="block text-xs font-mono-tech font-medium text-zinc-700 mb-1">Technicien (Nom / Matricule)</label>
+            <input type="text" id="tech" required placeholder="Ex: J. Rakoto"
+              class="input-field w-full px-3 py-2 text-sm" />
+          </div>
+
+          <div>
+            <label for="type" id="lbl-type" class="block text-xs font-mono-tech font-medium text-zinc-700 mb-1">Type d'intervention</label>
+            <select id="type" required class="input-field w-full px-3 py-2 text-sm">
+              <option value="Préventif">Préventif</option>
+              <option value="Correctif">Correctif</option>
+              <option value="Inspection">Inspection</option>
+              <option value="Amélioration">Amélioration</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label for="desc" id="lbl-desc" class="block text-xs font-mono-tech font-medium text-zinc-700 mb-1">Description de l'intervention</label>
+          <textarea id="desc" rows="3" required placeholder="Actions réalisées, pièces changées, observations..."
+            class="input-field w-full px-3 py-2 text-sm"></textarea>
+        </div>
+
+        <div>
+          <label for="tech-code" id="lbl-code" class="block text-xs font-mono-tech font-medium text-zinc-700 mb-1">Code Technicien (sécurité MVP)</label>
+          <input type="password" id="tech-code" required placeholder="Entrez le code technicien"
+            class="input-field w-full px-3 py-2 text-sm" />
+        </div>
+
+        <div id="form-feedback" class="hidden text-sm rounded px-3.5 py-2.5 border"></div>
+
+        <button type="submit" id="submit-btn"
+          class="bg-zinc-900 hover:bg-zinc-800 text-white w-full font-mono-tech font-medium py-2.5 rounded text-sm cursor-pointer transition">
+          Enregistrer le rapport →
+        </button>
+      </form>
+    </section>
+
+    <section id="history-section" class="hidden panel rounded-lg p-5 sm:p-6 space-y-3.5">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-zinc-200/80">
+        <h3 id="history-title" class="font-serif-editorial text-2xl font-bold text-zinc-900">Historique des interventions</h3>
+        <div class="flex items-center gap-2">
+          <select id="history-period" class="input-field px-2.5 py-1 text-xs font-mono-tech font-medium">
+            <option value="all" selected>Tout</option>
+            <option value="month">Ce mois</option>
+            <option value="week">7 derniers jours</option>
+          </select>
+          <span id="rapports-count" class="text-xs font-mono-tech font-medium bg-amber-100 text-amber-950 border border-amber-200 px-2.5 py-0.5 rounded">0</span>
+        </div>
+      </div>
+      <div id="rapports-list" class="space-y-3"></div>
+    </section>
+
+  </main>
+
+  <script>
+    const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyb6KCNnCHE--6Mr2Q5e-dkTHYvaOF6enceq3-kc9oI5DMODfmcKoioIc45eru_OD0/exec';
+    const LANG_STORAGE_KEY = 'gmao_lang';
+
+    const I18N = {
+      fr: {
+        pageTitle: 'ATELIER QR — Fiche Machine',
+        hdrBadge: 'GMAO Terrain',
+        hdrHome: 'Accueil',
+        hdrTitle: 'Maintenance & Historique Machine',
+        hdrOffice: 'Bureau →',
+        noIdBadge: 'SANS ID',
+        loadingSheets: 'Chargement des données depuis Google Sheets...',
+        selHeading: 'Machines disponibles',
+        selPrompt: 'Aucun identifiant machine détecté dans l\'URL (ex. <code>?id=MACH-01</code>). Choisissez une carte :',
+        selEmpty: 'Aucune machine disponible pour le moment.',
+        selOpenCard: 'Ouvrir la fiche →',
+        selCountSuffix: 'machine(s)',
+        noZone: 'Zone non précisée',
+        critPrefix: 'Criticité : ',
+        notProvided: 'Non renseignée',
+        notProvidedMasc: 'Non renseigné',
+        notDefined: 'Non définie',
+        noSpecs: 'Aucune spécification renseignée.',
+        lblDate: "Date d'arrivée usine",
+        lblFab: 'Fabricant / Modèle',
+        lblSerie: 'N° de série',
+        lblFreq: 'Fréquence préventive',
+        lblSpecs: 'Spécifications techniques',
+        lblNote: 'Note / État rapide',
+        formTitle: "Nouveau rapport d'intervention",
+        lblTech: 'Technicien (Nom / Matricule)',
+        phTech: 'Ex: J. Rakoto',
+        lblType: "Type d'intervention",
+        tpPrev: 'Préventif',
+        tpCorr: 'Correctif',
+        tpInsp: 'Inspection',
+        tpImp: 'Amélioration',
+        lblDesc: "Description de l'intervention",
+        phDesc: 'Actions réalisées, pièces changées, observations...',
+        lblCode: 'Code Technicien (sécurité MVP)',
+        phCode: 'Entrez le code technicien',
+        btnSubmit: 'Enregistrer le rapport →',
+        btnSending: 'Envoi en cours...',
+        sentFeedback: 'Rapport envoyé vers Google Sheets ! Actualisation de l’historique...',
+        errSendPrefix: "Erreur d'envoi : ",
+        errLoadPrefix: 'Erreur de chargement : ',
+        notFoundPrefix: 'Machine introuvable : ',
+        notFoundSuffix: ' aucun équipement avec l\'identifiant ',
+        historyTitle: 'Historique des interventions',
+        periodAll: 'Tout',
+        periodMonth: 'Ce mois',
+        periodWeek: '7 derniers jours',
+        countSuffix: 'rapport(s)',
+        emptyHistory: 'Aucune intervention enregistrée pour cette période.',
+        defaultInterv: 'Intervention',
+        techLabel: 'Technicien : ',
+        locale: 'fr-FR'
+      },
+      en: {
+        pageTitle: 'ATELIER QR — Machine Sheet',
+        hdrBadge: 'GMAO Field',
+        hdrHome: 'Home',
+        hdrTitle: 'Machine Maintenance & History',
+        hdrOffice: 'Office →',
+        noIdBadge: 'NO ID',
+        loadingSheets: 'Loading data from Google Sheets...',
+        selHeading: 'Available machines',
+        selPrompt: 'No machine identifier detected in URL (e.g. <code>?id=MACH-01</code>). Select a card:',
+        selEmpty: 'No machines available at the moment.',
+        selOpenCard: 'Open sheet →',
+        selCountSuffix: 'machine(s)',
+        noZone: 'Zone not specified',
+        critPrefix: 'Severity: ',
+        notProvided: 'Not provided',
+        notProvidedMasc: 'Not provided',
+        notDefined: 'Not defined',
+        noSpecs: 'No technical specifications provided.',
+        lblDate: 'Factory arrival date',
+        lblFab: 'Manufacturer / Model',
+        lblSerie: 'Serial number',
+        lblFreq: 'Preventive frequency',
+        lblSpecs: 'Technical specifications',
+        lblNote: 'Note / Quick status',
+        formTitle: 'New maintenance report',
+        lblTech: 'Technician (Name / ID)',
+        phTech: 'e.g. J. Rakoto',
+        lblType: 'Intervention type',
+        tpPrev: 'Preventive',
+        tpCorr: 'Corrective',
+        tpInsp: 'Inspection',
+        tpImp: 'Improvement',
+        lblDesc: 'Intervention description',
+        phDesc: 'Work performed, replaced parts, observations...',
+        lblCode: 'Technician Code (MVP security)',
+        phCode: 'Enter technician code',
+        btnSubmit: 'Save report →',
+        btnSending: 'Sending...',
+        sentFeedback: 'Report sent to Google Sheets! Refreshing history...',
+        errSendPrefix: 'Send error: ',
+        errLoadPrefix: 'Loading error: ',
+        notFoundPrefix: 'Machine not found: ',
+        notFoundSuffix: ' no equipment with identifier ',
+        historyTitle: 'Intervention history',
+        periodAll: 'All',
+        periodMonth: 'This month',
+        periodWeek: 'Last 7 days',
+        countSuffix: 'report(s)',
+        emptyHistory: 'No interventions recorded for this period.',
+        defaultInterv: 'Intervention',
+        techLabel: 'Technician: ',
+        locale: 'en-US'
+      }
+    };
+
+    let currentLang = localStorage.getItem(LANG_STORAGE_KEY) === 'en' ? 'en' : 'fr';
+
+    const params = new URLSearchParams(window.location.search);
+    const machineId = (params.get('id') || '').trim();
+
+    let currentMachine = null;
+    let currentRapports = [];
+    let selectorMachines = [];
+
+    const statusBox = document.getElementById('status-box');
+    const selectorBox = document.getElementById('selector-box');
+    const machineCard = document.getElementById('machine-card');
+    const formSection = document.getElementById('form-section');
+    const historySection = document.getElementById('history-section');
+
+    function statutBadgeClass(statut) {
+      const s = String(statut || '').toLowerCase();
+      if (s.includes('opérationnel') || s.includes('operationnel')) return 'bg-emerald-50 text-emerald-900 border border-emerald-200';
+      if (s.includes('maintenance')) return 'bg-amber-100 text-amber-950 border border-amber-300';
+      if (s.includes('arrêt') || s.includes('arret')) return 'bg-red-50 text-red-900 border border-red-200';
+      return 'bg-zinc-100 text-zinc-900 border border-zinc-200';
+    }
+
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = String(str ?? '');
+      return div.innerHTML;
+    }
+
+    function formatDate(isoOrDate) {
+      if (!isoOrDate) return '';
+      const d = new Date(isoOrDate);
+      if (isNaN(d.getTime())) return String(isoOrDate);
+      return d.toLocaleString(I18N[currentLang].locale, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    }
+
+    function formatSimpleDate(val) {
+      if (!val) return I18N[currentLang].notProvided;
+      const d = new Date(val);
+      if (isNaN(d.getTime())) return String(val);
+      return d.toLocaleDateString(I18N[currentLang].locale, { day: '2-digit', month: '2-digit', year: 'numeric' });
+    }
+
+    function renderMachine(machine) {
+      currentMachine = machine;
+      const t = I18N[currentLang];
+      document.getElementById('m-zone').textContent = machine.zone || t.noZone;
+      document.getElementById('m-nom').textContent = machine.nom || machine.id;
+      document.getElementById('m-specs').textContent = machine.specs || t.noSpecs;
+      document.getElementById('m-criticite').textContent = `${t.critPrefix}${machine.criticite || 'Moyenne'}`;
+      document.getElementById('m-date-arrivee').textContent = formatSimpleDate(machine.date_arrivee);
+      document.getElementById('m-fabricant').textContent = machine.fabricant_modele || t.notProvidedMasc;
+      document.getElementById('m-serie').textContent = machine.numero_serie || t.notProvidedMasc;
+      document.getElementById('m-frequence').textContent = machine.frequence_preventive || t.notDefined;
+
+      const noteBox = document.getElementById('m-note-box');
+      const noteEl = document.getElementById('m-note');
+      if (machine.note_etat) {
+        noteEl.textContent = machine.note_etat;
+        noteBox.classList.remove('hidden');
+      } else {
+        noteBox.classList.add('hidden');
+      }
+
+      const badge = document.getElementById('m-statut');
+      badge.textContent = machine.statut || 'État inconnu';
+      badge.className = `text-xs font-mono-tech font-medium px-3 py-1 rounded whitespace-nowrap ${statutBadgeClass(machine.statut)}`;
+
+      machineCard.classList.remove('hidden');
+      formSection.classList.remove('hidden');
+      historySection.classList.remove('hidden');
+    }
+
+    function renderRapports(rapports) {
+      const t = I18N[currentLang];
+      const period = document.getElementById('history-period').value;
+      const now = new Date();
+      const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+      const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+
+      const filtered = rapports.filter(r => {
+        if (period === 'all') return true;
+        const d = new Date(r.date_intervention);
+        if (isNaN(d.getTime())) return false;
+        if (period === 'week') return d >= sevenDaysAgo;
+        if (period === 'month') return d >= startOfMonth;
+        return true;
+      });
+
+      const list = document.getElementById('rapports-list');
+      const count = document.getElementById('rapports-count');
+      count.textContent = `${filtered.length} ${t.countSuffix}`;
+
+      if (!filtered.length) {
+        list.innerHTML = `<p class="text-sm text-zinc-500 italic">${escapeHtml(t.emptyHistory)}</p>`;
+        return;
+      }
+
+      list.innerHTML = filtered.map(r => `
+        <article class="border border-zinc-200 rounded-md p-3.5 bg-[#faf9f6]">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+            <span class="text-xs font-mono-tech font-medium px-2.5 py-0.5 rounded bg-amber-100 border border-amber-200 text-amber-950">${escapeHtml(r.type || t.defaultInterv)}</span>
+            <span class="text-xs font-mono-tech text-zinc-500">${escapeHtml(formatDate(r.date_intervention))}</span>
+          </div>
+          <p class="text-sm text-zinc-900 whitespace-pre-line">${escapeHtml(r.desc || '')}</p>
+          <p class="text-xs font-mono-tech text-zinc-600 mt-2">${escapeHtml(t.techLabel)}<strong class="text-zinc-900">${escapeHtml(r.tech || '--')}</strong></p>
+        </article>
+      `).join('');
+    }
+
+    function renderMachineCards() {
+      const t = I18N[currentLang];
+      const grid = document.getElementById('machine-cards-grid');
+      const countEl = document.getElementById('sel-count');
+      countEl.textContent = `${selectorMachines.length} ${t.selCountSuffix}`;
+
+      if (!selectorMachines.length) {
+        grid.innerHTML = `<p class="text-sm text-zinc-500 italic col-span-full">${escapeHtml(t.selEmpty)}</p>`;
+        return;
+      }
+
+      grid.innerHTML = selectorMachines.map(m => {
+        const idClean = String(m.id || '').trim();
+        return `
+          <a href="?id=${encodeURIComponent(idClean)}"
+             class="machine-pick-card rounded-lg p-4 flex flex-col justify-between gap-3 bg-[#faf9f6]">
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-mono-tech font-semibold text-zinc-900 bg-white border border-zinc-300 px-2 py-0.5 rounded">${escapeHtml(idClean)}</span>
+                <span class="text-[11px] font-mono-tech font-medium px-2.5 py-0.5 rounded ${statutBadgeClass(m.statut)}">${escapeHtml(m.statut || 'État inconnu')}</span>
+              </div>
+              <h3 class="font-serif-editorial text-lg font-bold text-zinc-900 leading-snug">${escapeHtml(m.nom || idClean)}</h3>
+              <p class="text-xs font-mono-tech text-zinc-500">${escapeHtml(m.zone || t.noZone)}</p>
+            </div>
+            <div class="flex items-center justify-between gap-2 pt-2 border-t border-zinc-200/80 text-xs font-mono-tech">
+              <span class="text-zinc-600">${escapeHtml(t.critPrefix)}${escapeHtml(m.criticite || 'Moyenne')}</span>
+              <span class="font-semibold text-zinc-900">${escapeHtml(t.selOpenCard)}</span>
+            </div>
+          </a>
+        `;
+      }).join('');
+    }
+
+    function applyLanguage(lang) {
+      currentLang = lang === 'en' ? 'en' : 'fr';
+      localStorage.setItem(LANG_STORAGE_KEY, currentLang);
+      document.documentElement.lang = currentLang;
+
+      const t = I18N[currentLang];
+      document.title = t.pageTitle;
+      document.getElementById('hdr-badge').textContent = t.hdrBadge;
+      document.getElementById('hdr-home').textContent = t.hdrHome;
+      document.getElementById('hdr-title').textContent = t.hdrTitle;
+      document.getElementById('hdr-office').textContent = t.hdrOffice;
+      document.getElementById('machine-badge-id').textContent = machineId || t.noIdBadge;
+      document.getElementById('sel-heading').textContent = t.selHeading;
+      document.getElementById('sel-prompt').innerHTML = t.selPrompt;
+      document.getElementById('lbl-m-date').textContent = t.lblDate;
+      document.getElementById('lbl-m-fab').textContent = t.lblFab;
+      document.getElementById('lbl-m-serie').textContent = t.lblSerie;
+      document.getElementById('lbl-m-freq').textContent = t.lblFreq;
+      document.getElementById('lbl-m-specs').textContent = t.lblSpecs;
+      document.getElementById('lbl-m-note').textContent = t.lblNote;
+      document.getElementById('form-title').textContent = t.formTitle;
+      document.getElementById('lbl-tech').textContent = t.lblTech;
+      document.getElementById('tech').placeholder = t.phTech;
+      document.getElementById('lbl-type').textContent = t.lblType;
+      document.getElementById('lbl-desc').textContent = t.lblDesc;
+      document.getElementById('desc').placeholder = t.phDesc;
+      document.getElementById('lbl-code').textContent = t.lblCode;
+      document.getElementById('tech-code').placeholder = t.phCode;
+      document.getElementById('submit-btn').textContent = t.btnSubmit;
+      document.getElementById('history-title').textContent = t.historyTitle;
+
+      const typeSelect = document.getElementById('type');
+      typeSelect.options[0].text = t.tpPrev;
+      typeSelect.options[1].text = t.tpCorr;
+      typeSelect.options[2].text = t.tpInsp;
+      typeSelect.options[3].text = t.tpImp;
+
+      const periodSelect = document.getElementById('history-period');
+      periodSelect.options[0].text = t.periodAll;
+      periodSelect.options[1].text = t.periodMonth;
+      periodSelect.options[2].text = t.periodWeek;
+
+      const frBtn = document.getElementById('lang-fr');
+      const enBtn = document.getElementById('lang-en');
+      frBtn.className = currentLang === 'fr'
+        ? 'px-2.5 py-1 rounded-[3px] cursor-pointer transition bg-zinc-900 text-white'
+        : 'px-2.5 py-1 rounded-[3px] cursor-pointer transition text-zinc-700 hover:text-zinc-900';
+      enBtn.className = currentLang === 'en'
+        ? 'px-2.5 py-1 rounded-[3px] cursor-pointer transition bg-zinc-900 text-white'
+        : 'px-2.5 py-1 rounded-[3px] cursor-pointer transition text-zinc-700 hover:text-zinc-900';
+
+      if (!selectorBox.classList.contains('hidden')) {
+        renderMachineCards();
+      }
+      if (currentMachine) renderMachine(currentMachine);
+      if (!statusBox.classList.contains('hidden') && !currentMachine && !machineId) {
+        statusBox.textContent = t.loadingSheets;
+      }
+      renderRapports(currentRapports);
+    }
+
+    document.getElementById('lang-fr').addEventListener('click', () => applyLanguage('fr'));
+    document.getElementById('lang-en').addEventListener('click', () => applyLanguage('en'));
+
+    document.getElementById('history-period').addEventListener('change', () => renderRapports(currentRapports));
+
+    async function loadData() {
+      const t = I18N[currentLang];
+      try {
+        if (!machineId) {
+          const res = await fetch(APPS_SCRIPT_URL);
+          const data = await res.json();
+          selectorMachines = data.machines || [];
+
+          statusBox.classList.add('hidden');
+          selectorBox.classList.remove('hidden');
+          renderMachineCards();
+          return;
+        }
+
+        const res = await fetch(`${APPS_SCRIPT_URL}?id=${encodeURIComponent(machineId)}`);
+        const data = await res.json();
+
+        if (!data.machine) {
+          statusBox.innerHTML = `<span class="text-red-800 font-semibold">${escapeHtml(t.notFoundPrefix)}</span>${escapeHtml(t.notFoundSuffix.trim())} <code>${escapeHtml(machineId)}</code>.`;
+          return;
+        }
+
+        currentRapports = data.rapports || [];
+        statusBox.classList.add('hidden');
+        renderMachine(data.machine);
+        renderRapports(currentRapports);
+      } catch (err) {
+        statusBox.innerHTML = `<span class="text-red-800 font-semibold">${escapeHtml(t.errLoadPrefix)}</span>${escapeHtml(err.message)}`;
+      }
+    }
+
+    document.getElementById('rapport-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const t = I18N[currentLang];
+      const feedback = document.getElementById('form-feedback');
+      const submitBtn = document.getElementById('submit-btn');
+
+      const payload = {
+        machine_id: machineId,
+        date_intervention: new Date().toISOString(),
+        tech: document.getElementById('tech').value.trim(),
+        type: document.getElementById('type').value,
+        desc: document.getElementById('desc').value.trim(),
+        tech_code: document.getElementById('tech-code').value.trim()
+      };
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = t.btnSending;
+      feedback.classList.add('hidden');
+
+      try {
+        await fetch(APPS_SCRIPT_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+
+        document.getElementById('rapport-form').reset();
+        feedback.className = 'text-sm font-mono-tech font-medium rounded px-3.5 py-2.5 bg-emerald-50 text-emerald-900 border border-emerald-200';
+        feedback.textContent = t.sentFeedback;
+        feedback.classList.remove('hidden');
+
+        setTimeout(loadData, 1200);
+      } catch (err) {
+        feedback.className = 'text-sm font-mono-tech font-medium rounded px-3.5 py-2.5 bg-red-50 text-red-800 border border-red-200';
+        feedback.textContent = `${t.errSendPrefix}${err.message}`;
+        feedback.classList.remove('hidden');
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = t.btnSubmit;
+      }
+    });
+
+    applyLanguage(currentLang);
+    loadData();
+  </script>
+</body>
+</html>
+
+<FollowUp label="Veux-tu que j'applique aussi ce même format en cartes sur bureau.html ou index.html ?" query="Applique aussi un affichage en cartes pour les listes de machines sur bureau.html et index.html"/>

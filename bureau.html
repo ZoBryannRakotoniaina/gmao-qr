@@ -1,0 +1,1423 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ATELIER QR — Bureau de Maintenance</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    :root {
+      --paper: #f6f4ef;
+      --surface: #ffffff;
+      --ink: #18181b;
+      --line: #d6d2c9;
+      --line-strong: #18181b;
+    }
+    body {
+      font-family: 'IBM Plex Sans', sans-serif;
+      background-color: var(--paper);
+      color: var(--ink);
+      background-image: linear-gradient(to right, rgba(24, 24, 27, 0.03) 1px, transparent 1px),
+                        linear-gradient(to bottom, rgba(24, 24, 27, 0.03) 1px, transparent 1px);
+      background-size: 32px 32px;
+    }
+    .font-serif-editorial {
+      font-family: 'Fraunces', Georgia, serif;
+    }
+    .font-mono-tech {
+      font-family: 'IBM Plex Mono', monospace;
+    }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      box-shadow: 0 1px 2px rgba(24, 24, 27, 0.04);
+    }
+    .input-field {
+      border: 1px solid #c7c2b6;
+      background-color: #ffffff;
+      border-radius: 0.375rem;
+      transition: border-color 0.14s ease, box-shadow 0.14s ease;
+    }
+    .input-field:focus {
+      outline: none;
+      border-color: #18181b;
+      box-shadow: 0 0 0 2px rgba(180, 83, 9, 0.16);
+    }
+    @media print {
+      body * { visibility: hidden !important; }
+      #print-stage, #print-stage * { visibility: visible !important; }
+      #print-stage {
+        position: fixed !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 100% !important;
+        background: #fff !important;
+        padding: 16px !important;
+      }
+      .no-print { display: none !important; }
+      .print-label-card {
+        break-inside: avoid;
+        border: 1px solid #18181b !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen">
+
+  <!-- En-tête commun -->
+  <header class="max-w-6xl mx-auto px-4 sm:px-6 pt-6 no-print">
+    <div class="panel rounded-lg px-4 sm:px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <div class="flex items-center gap-2.5">
+          <span class="w-6 h-6 rounded bg-zinc-900 text-amber-400 inline-flex items-center justify-center font-mono-tech text-[11px] font-semibold">
+            AQ
+          </span>
+          <span id="hdr-badge" class="text-[11px] font-mono-tech uppercase tracking-wider text-amber-950 bg-amber-100 border border-amber-200 px-2 py-0.5 rounded">
+            Bureau Maintenance
+          </span>
+          <a id="hdr-portal" href="index.html" class="text-xs font-mono-tech text-zinc-600 hover:text-zinc-900 underline underline-offset-2">
+            Portail
+          </a>
+        </div>
+        <h1 id="hdr-title" class="font-serif-editorial text-2xl sm:text-3xl font-bold tracking-tight text-zinc-900 mt-1.5">
+          Supervision Parc, Maintenances & QR Codes
+        </h1>
+      </div>
+
+      <div class="flex items-center gap-2.5">
+        <div class="inline-flex rounded border border-zinc-300 bg-zinc-100 p-0.5 text-xs font-mono-tech font-medium" role="group" aria-label="Language selector">
+          <button type="button" id="lang-fr" class="px-2.5 py-1 rounded-[3px] cursor-pointer transition bg-zinc-900 text-white">FR</button>
+          <button type="button" id="lang-en" class="px-2.5 py-1 rounded-[3px] cursor-pointer transition text-zinc-700 hover:text-zinc-900">EN</button>
+        </div>
+        <a href="GMAO.html" class="bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-mono-tech font-medium px-3.5 py-2 rounded inline-flex items-center gap-1.5 transition">
+          <span id="hdr-tech-btn">Voir vue technicien</span>
+          <span>→</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto p-4 sm:p-6 space-y-6 no-print">
+
+    <!-- Indicateurs rapides -->
+    <section class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+      <button type="button" data-quick-statut="" class="kpi-btn panel hover:border-zinc-900 rounded-lg p-3.5 text-left transition cursor-pointer">
+        <span id="kpi-total-label" class="text-[11px] font-mono-tech uppercase tracking-wider text-zinc-500 block">Total Parc</span>
+        <span id="kpi-total" class="font-serif-editorial text-3xl font-bold text-zinc-900 mt-0.5 block">0</span>
+      </button>
+
+      <button type="button" data-quick-statut="À l'arrêt" class="kpi-btn panel hover:border-red-400 rounded-lg p-3.5 text-left transition cursor-pointer">
+        <span id="kpi-arret-label" class="text-[11px] font-mono-tech uppercase tracking-wider text-red-800 block">À l'arrêt / Panne</span>
+        <span id="kpi-arret" class="font-serif-editorial text-3xl font-bold text-red-800 mt-0.5 block">0</span>
+      </button>
+
+      <button type="button" data-quick-statut="En maintenance" class="kpi-btn panel hover:border-amber-400 rounded-lg p-3.5 text-left transition cursor-pointer">
+        <span id="kpi-maint-label" class="text-[11px] font-mono-tech uppercase tracking-wider text-amber-900 block">En maintenance</span>
+        <span id="kpi-maintenance" class="font-serif-editorial text-3xl font-bold text-amber-950 mt-0.5 block">0</span>
+      </button>
+
+      <button type="button" data-quick-statut="Opérationnel" class="kpi-btn panel hover:border-emerald-400 rounded-lg p-3.5 text-left transition cursor-pointer">
+        <span id="kpi-ok-label" class="text-[11px] font-mono-tech uppercase tracking-wider text-emerald-800 block">Opérationnels</span>
+        <span id="kpi-ok" class="font-serif-editorial text-3xl font-bold text-emerald-900 mt-0.5 block">0</span>
+      </button>
+
+      <button type="button" data-quick-crit="Critique" class="kpi-btn panel hover:border-rose-400 rounded-lg p-3.5 text-left transition cursor-pointer">
+        <span id="kpi-crit-label" class="text-[11px] font-mono-tech uppercase tracking-wider text-rose-800 block">Criticité Haute/Crit.</span>
+        <span id="kpi-crit" class="font-serif-editorial text-3xl font-bold text-rose-900 mt-0.5 block">0</span>
+      </button>
+    </section>
+
+    <!-- Alertes actives -->
+    <section id="alerts-banner" class="hidden bg-red-50/80 border border-red-200 rounded-lg p-4 space-y-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <h2 id="alerts-title" class="text-xs font-mono-tech uppercase tracking-wider font-semibold text-red-900">Alertes actives : machines à l'arrêt ou en dépannage</h2>
+        <span id="alerts-count" class="text-xs font-mono-tech font-semibold bg-red-700 text-white px-2 py-0.5 rounded">0</span>
+      </div>
+      <div id="alerts-list" class="flex flex-wrap gap-2"></div>
+    </section>
+
+    <!-- Ajout de machine -->
+    <section class="panel rounded-lg p-5 sm:p-6">
+      <div class="flex items-center gap-2.5 mb-4 pb-3 border-b border-zinc-200/80">
+        <span class="w-6 h-6 rounded bg-amber-100 border border-amber-300 text-amber-950 inline-flex items-center justify-center font-mono-tech text-xs font-semibold">+</span>
+        <h2 id="add-machine-title" class="font-serif-editorial text-2xl font-bold text-zinc-900">Ajouter une nouvelle machine</h2>
+      </div>
+
+      <form id="machine-form" class="space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <div>
+            <label for="m-id" id="lbl-m-id" class="block text-xs font-mono-tech font-medium text-zinc-700 mb-1">Identifiant (ID) *</label>
+            <input type="text" id="m-id" required placeholder="Ex: MACH-04"
+              class="input-field w-full px-3 py-2 text-sm font-mono-tech uppercase" />
+          </div>
+
+          <div>
+            <label for="m-nom" id="lbl-m-nom" class="block text-xs font-mono-tech font-medium text-zinc-700 mb-1">Nom de l'équipement *</label>
+            <input type="text" id="m-nom" required placeholder="Ex: Compresseur Atlas"
+              class="input-field w-full px-3 py-2 text-sm" />
+          </div>
+
+          <div>
+            <label for="m-zone" id="lbl-m-zone" class="block text-xs font-mono-tech font-medium text-zinc-700 mb-1">Zone / Atelier *</label>
+            <input type="text" id="m-zone" required placeholder="Ex: Atelier Conditionnement"
+              class="input-field w-full px-3 py-2 text-sm" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <div>
+            <label for="m-statut" id="lbl-m-statut" class="block text-xs font-mono-tech font-medium text-zinc-700 mb-1">Statut initial</label>
+            <select id="m-statut" class="input-field w-full px-3 py-2 text-sm">
+              <option value="Opérationnel">Opérationnel</option>
+              <option value="En maintenance">En maintenance</option>
+              <option value="À l'arrêt">À l'arrêt</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="m-criticite" id="lbl-m-criticite" class="block text-xs font-mono-tech font-medium text-zinc-700 mb-1">Criticité (optionnel)</label>
+            <select id="m-criticite" class="input-field w-full px-3 py-2 text-sm">
+              <option value="Faible">Faible</option>
+              <option value="Moyenne" selected>Moyenne</option>
+              <option value="Haute">Haute</option>
+              <option value="Critique">Critique</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="m-date-arrivee" id="lbl-m-date" class="block text-xs font-mono-tech font-medium text-zinc-700 mb-1">Date d'arrivée à l'usine (optionnel)</label>
+            <input type="date" id="m-date-arrivee" class="input-field w-full px-3 py-2 text-sm" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <div>
+            <label for="m-fabricant" id="lbl-m-fab" class="block text-xs font-mono-tech font-medium text-zinc-700 mb-1">Fabricant / Modèle (optionnel)</label>
+            <input type="text" id="m-fabricant" placeholder="Ex: Atlas Copco GA15"
+              class="input-field w-full px-3 py-2 text-sm" />
+          </div>
+
+          <div>
+            <label for="m-serie" id="lbl-m-serie" class="block text-xs font-mono-tech font-medium text-zinc-700 mb-1">N° de série (optionnel)</label>
+            <input type="text" id="m-serie" placeholder="Ex: SN-2026-8841"
+              class="input-field w-full px-3 py-2 text-sm font-mono-tech" />
+          </div>
+
+          <div>
+            <label for="m-frequence" id="lbl-m-freq" class="block text-xs font-mono-tech font-medium text-zinc-700 mb-1">Fréquence préventive (optionnel)</label>
+            <input type="text" id="m-frequence" placeholder="Ex: Tous les 30 jours"
+              class="input-field w-full px-3 py-2 text-sm" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label for="m-specs" id="lbl-m-specs" class="block text-xs font-mono-tech font-medium text-zinc-700 mb-1">Spécifications techniques (optionnel)</label>
+            <input type="text" id="m-specs" placeholder="Ex: 400V triphasé, 15 kW, 8 bars..."
+              class="input-field w-full px-3 py-2 text-sm" />
+          </div>
+
+          <div>
+            <label for="m-note" id="lbl-m-note" class="block text-xs font-mono-tech font-medium text-zinc-700 mb-1">Note / État rapide (optionnel)</label>
+            <input type="text" id="m-note" placeholder="Ex: RAS, filtre à surveiller..."
+              class="input-field w-full px-3 py-2 text-sm" />
+          </div>
+        </div>
+
+        <div id="m-feedback" class="hidden text-sm rounded px-3.5 py-2.5 border"></div>
+
+        <button type="submit" id="m-submit-btn"
+          class="bg-zinc-900 hover:bg-zinc-800 text-white w-full sm:w-auto font-mono-tech font-medium px-5 py-2.5 rounded text-xs sm:text-sm cursor-pointer inline-flex items-center justify-center gap-2 transition">
+          <span id="m-submit-label">Enregistrer la machine</span>
+          <span>→</span>
+        </button>
+      </form>
+    </section>
+
+    <!-- Parc machines + Filtres + Impression QR -->
+    <section class="panel rounded-lg p-5 sm:p-6 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3 pb-2 border-b border-zinc-200/80">
+        <div>
+          <h2 id="fleet-title" class="font-serif-editorial text-2xl font-bold text-zinc-900">Parc Machines & Statuts en temps réel</h2>
+          <p id="fleet-desc" class="text-xs sm:text-sm text-zinc-600 mt-0.5">Change le statut directement pour signaler un passage en maintenance/dépannage au bureau.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-print-selected-qr" type="button"
+            class="bg-amber-700 hover:bg-amber-800 text-white text-xs font-mono-tech font-medium px-3 py-1.5 rounded cursor-pointer transition">
+            <span id="btn-print-sel-label">Imprimer QR sélectionnés</span> (<span id="selected-qr-count">0</span>)
+          </button>
+          <button id="btn-refresh" type="button"
+            class="bg-white hover:bg-zinc-50 text-zinc-800 border border-zinc-300 hover:border-zinc-900 text-xs font-mono-tech font-medium px-3 py-1.5 rounded transition cursor-pointer">
+            Actualiser
+          </button>
+        </div>
+      </div>
+
+      <!-- Filtres -->
+      <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 bg-[#faf9f6] border border-zinc-200 rounded-md p-3">
+        <input type="search" id="search-machine" placeholder="Rechercher ID, nom, série..."
+          class="input-field px-3 py-1.5 text-xs sm:text-sm" />
+
+        <select id="filter-statut" class="input-field px-3 py-1.5 text-xs sm:text-sm">
+          <option value="">Tous les statuts</option>
+          <option value="Opérationnel">Opérationnel</option>
+          <option value="En maintenance">En maintenance</option>
+          <option value="À l'arrêt">À l'arrêt</option>
+        </select>
+
+        <select id="filter-zone" class="input-field px-3 py-1.5 text-xs sm:text-sm">
+          <option value="">Toutes les zones</option>
+        </select>
+
+        <select id="filter-criticite" class="input-field px-3 py-1.5 text-xs sm:text-sm">
+          <option value="">Toutes criticités</option>
+          <option value="Critique">Critique</option>
+          <option value="Haute">Haute</option>
+          <option value="Moyenne">Moyenne</option>
+          <option value="Faible">Faible</option>
+        </select>
+      </div>
+
+      <!-- URL de base QR -->
+      <div class="bg-[#faf9f6] border border-zinc-200 rounded-md p-3">
+        <label for="qr-base-url" id="lbl-qr-base" class="block text-xs font-mono-tech font-medium text-zinc-700 mb-1">
+          URL de base <code>GMAO.html</code> encodée dans les QR codes
+        </label>
+        <input type="url" id="qr-base-url"
+          class="input-field w-full px-3 py-1.5 text-xs font-mono-tech"
+          placeholder="https://ton-utilisateur.github.io/gmao/GMAO.html" />
+      </div>
+
+      <div id="machines-status" class="text-sm text-zinc-600 font-mono-tech">Chargement de la liste...</div>
+
+      <div class="overflow-x-auto hidden border border-zinc-200 rounded-md" id="machines-table-wrap">
+        <table class="w-full text-left border-collapse text-sm bg-white">
+          <thead>
+            <tr class="border-b border-zinc-200 bg-[#faf9f6] text-[11px] font-mono-tech uppercase tracking-wider text-zinc-600">
+              <th class="py-2.5 px-3 w-8">
+                <input type="checkbox" id="select-all-qr" title="Tout sélectionner pour impression QR" class="rounded cursor-pointer" />
+              </th>
+              <th id="th-id" class="py-2.5 pr-3">ID</th>
+              <th id="th-nom" class="py-2.5 pr-3">Nom</th>
+              <th id="th-zone" class="py-2.5 pr-3">Zone</th>
+              <th id="th-crit" class="py-2.5 pr-3">Criticité</th>
+              <th id="th-statut" class="py-2.5 pr-3">Statut / Dépannage</th>
+              <th id="th-fiche" class="py-2.5 pr-2">Fiche</th>
+              <th id="th-edit" class="py-2.5 pr-2">Édition</th>
+              <th id="th-qr" class="py-2.5 pr-2">QR Code</th>
+              <th id="th-action" class="py-2.5 pr-3">Action</th>
+            </tr>
+          </thead>
+          <tbody id="machines-tbody" class="divide-y divide-zinc-100"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Journal des maintenances -->
+    <section class="panel rounded-lg p-5 sm:p-6 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-zinc-200/80">
+        <div>
+          <h2 id="maint-log-title" class="font-serif-editorial text-2xl font-bold text-zinc-900">Journal des Maintenances (Filtrage Période)</h2>
+          <p id="maint-log-desc" class="text-xs sm:text-sm text-zinc-600 mt-0.5">Consulte les interventions enregistrées sur la semaine, le mois ou tout l'historique.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="filter-period" class="input-field px-3 py-1.5 text-xs font-mono-tech font-medium">
+            <option value="month" selected>Ce mois</option>
+            <option value="week">Cette semaine (7 jours)</option>
+            <option value="today">Aujourd'hui</option>
+            <option value="all">Tout l'historique</option>
+          </select>
+          <span id="maint-count" class="text-xs font-mono-tech font-medium bg-amber-100 text-amber-950 border border-amber-200 px-2.5 py-1 rounded">0</span>
+        </div>
+      </div>
+
+      <div id="maint-list" class="space-y-2.5 text-sm">
+        <p id="maint-loading-text" class="text-zinc-500">Chargement des interventions...</p>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Modale modification machine -->
+  <div id="edit-modal" class="fixed inset-0 bg-zinc-950/50 hidden items-center justify-center p-4 z-50 no-print">
+    <div class="panel rounded-lg max-w-xl w-full p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-start justify-between gap-2 border-b border-zinc-200 pb-3">
+        <div>
+          <span id="edit-badge" class="text-[10px] font-mono-tech uppercase tracking-wider bg-amber-100 text-amber-950 border border-amber-200 px-2 py-0.5 rounded">Édition</span>
+          <h3 id="edit-modal-title" class="font-serif-editorial text-2xl font-bold text-zinc-900 mt-1">Modifier la machine</h3>
+          <p id="edit-sub" class="text-xs font-mono-tech text-zinc-600 mt-0.5"></p>
+        </div>
+        <button id="btn-close-edit" type="button" class="text-zinc-600 hover:text-zinc-900 border border-zinc-300 text-xs font-mono-tech px-2.5 py-1 rounded cursor-pointer">✕</button>
+      </div>
+
+      <form id="edit-machine-form" class="space-y-3">
+        <input type="hidden" id="edit-id" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="edit-nom" id="lbl-edit-nom" class="block text-xs font-mono-tech font-medium text-zinc-700 mb-1">Nom *</label>
+            <input type="text" id="edit-nom" required class="input-field w-full px-3 py-1.5 text-sm" />
+          </div>
+          <div>
+            <label for="edit-zone" id="lbl-edit-zone" class="block text-xs font-mono-tech font-medium text-zinc-700 mb-1">Zone *</label>
+            <input type="text" id="edit-zone" required class="input-field w-full px-3 py-1.5 text-sm" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label for="edit-statut" id="lbl-edit-statut" class="block text-xs font-mono-tech font-medium text-zinc-700 mb-1">Statut</label>
+            <select id="edit-statut" class="input-field w-full px-3 py-1.5 text-sm">
+              <option value="Opérationnel">Opérationnel</option>
+              <option value="En maintenance">En maintenance</option>
+              <option value="À l'arrêt">À l'arrêt</option>
+            </select>
+          </div>
+          <div>
+            <label for="edit-criticite" id="lbl-edit-crit" class="block text-xs font-mono-tech font-medium text-zinc-700 mb-1">Criticité</label>
+            <select id="edit-criticite" class="input-field w-full px-3 py-1.5 text-sm">
+              <option value="Faible">Faible</option>
+              <option value="Moyenne">Moyenne</option>
+              <option value="Haute">Haute</option>
+              <option value="Critique">Critique</option>
+            </select>
+          </div>
+          <div>
+            <label for="edit-date-arrivee" id="lbl-edit-date" class="block text-xs font-mono-tech font-medium text-zinc-700 mb-1">Date arrivée</label>
+            <input type="date" id="edit-date-arrivee" class="input-field w-full px-3 py-1.5 text-sm" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label for="edit-fabricant" id="lbl-edit-fab" class="block text-xs font-mono-tech font-medium text-zinc-700 mb-1">Fabricant / Modèle</label>
+            <input type="text" id="edit-fabricant" class="input-field w-full px-3 py-1.5 text-sm" />
+          </div>
+          <div>
+            <label for="edit-serie" id="lbl-edit-serie" class="block text-xs font-mono-tech font-medium text-zinc-700 mb-1">N° de série</label>
+            <input type="text" id="edit-serie" class="input-field w-full px-3 py-1.5 text-sm font-mono-tech" />
+          </div>
+          <div>
+            <label for="edit-frequence" id="lbl-edit-freq" class="block text-xs font-mono-tech font-medium text-zinc-700 mb-1">Fréquence préventive</label>
+            <input type="text" id="edit-frequence" class="input-field w-full px-3 py-1.5 text-sm" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="edit-specs" id="lbl-edit-specs" class="block text-xs font-mono-tech font-medium text-zinc-700 mb-1">Spécifications</label>
+            <input type="text" id="edit-specs" class="input-field w-full px-3 py-1.5 text-sm" />
+          </div>
+          <div>
+            <label for="edit-note" id="lbl-edit-note" class="block text-xs font-mono-tech font-medium text-zinc-700 mb-1">Note / État rapide</label>
+            <input type="text" id="edit-note" class="input-field w-full px-3 py-1.5 text-sm" />
+          </div>
+        </div>
+
+        <div id="edit-feedback" class="hidden text-xs rounded px-3 py-2 border"></div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" id="btn-cancel-edit" class="bg-white hover:bg-zinc-50 text-zinc-800 border border-zinc-300 text-xs font-mono-tech font-medium px-4 py-2 rounded cursor-pointer">
+            Annuler
+          </button>
+          <button type="submit" id="btn-save-edit" class="bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-mono-tech font-medium px-4 py-2 rounded cursor-pointer">
+            Enregistrer les modifications
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modale QR Code individuel -->
+  <div id="qr-modal" class="fixed inset-0 bg-zinc-950/50 hidden items-center justify-center p-4 z-50 no-print">
+    <div class="panel rounded-lg max-w-sm w-full p-5 space-y-4">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <h3 id="qr-modal-title" class="font-serif-editorial text-2xl font-bold text-zinc-900">Étiquette QR Machine</h3>
+          <p id="qr-modal-sub" class="text-xs text-zinc-600">Prête à télécharger ou imprimer</p>
+        </div>
+        <button id="btn-close-qr" type="button" class="text-zinc-600 hover:text-zinc-900 border border-zinc-300 text-xs font-mono-tech px-2.5 py-1 rounded cursor-pointer">✕</button>
+      </div>
+
+      <div id="single-qr-preview" class="border border-zinc-200 rounded-md p-4 bg-[#faf9f6] flex flex-col items-center text-center gap-2">
+        <span id="qr-modal-zone" class="text-[11px] font-mono-tech uppercase tracking-wider text-amber-950 bg-amber-100 border border-amber-200 px-2 py-0.5 rounded"></span>
+        <p id="qr-modal-nom" class="text-base font-semibold text-zinc-900"></p>
+        <p id="qr-modal-id" class="text-xs font-mono-tech font-semibold text-zinc-700"></p>
+        <div id="qr-canvas-container" class="p-2 bg-white border border-zinc-200 rounded my-1"></div>
+        <pre id="qr-modal-payload" class="text-[10px] font-mono-tech text-zinc-700 whitespace-pre-wrap break-all text-left w-full bg-white p-2 rounded border border-zinc-200"></pre>
+      </div>
+
+      <div class="flex gap-2">
+        <button id="btn-download-qr" type="button" class="bg-white hover:bg-zinc-50 text-zinc-900 border border-zinc-300 hover:border-zinc-900 flex-1 text-xs font-mono-tech font-medium py-2 px-3 rounded cursor-pointer">
+          Télécharger PNG
+        </button>
+        <button id="btn-print-qr" type="button" class="bg-zinc-900 hover:bg-zinc-800 text-white flex-1 text-xs font-mono-tech font-medium py-2 px-3 rounded cursor-pointer">
+          Imprimer
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Zone impression -->
+  <div id="print-stage" class="hidden"></div>
+
+  <script>
+    const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyb6KCNnCHE--6Mr2Q5e-dkTHYvaOF6enceq3-kc9oI5DMODfmcKoioIc45eru_OD0/exec';
+    const QR_BASE_URL_STORAGE_KEY = 'gmao_qr_base_url';
+    const LANG_STORAGE_KEY = 'gmao_lang';
+
+    const I18N = {
+      fr: {
+        pageTitle: 'ATELIER QR — Bureau de Maintenance',
+        hdrBadge: 'Bureau Maintenance',
+        hdrPortal: 'Portail',
+        hdrTitle: 'Supervision Parc, Maintenances & QR Codes',
+        hdrTechBtn: 'Voir vue technicien',
+        kpiTotal: 'Total Parc',
+        kpiArret: "À l'arrêt / Panne",
+        kpiMaint: 'En maintenance',
+        kpiOk: 'Opérationnels',
+        kpiCrit: 'Criticité Haute/Crit.',
+        alertsTitle: "Alertes actives : machines à l'arrêt ou en dépannage",
+        addTitle: 'Ajouter une nouvelle machine',
+        lblId: 'Identifiant (ID) *',
+        phId: 'Ex: MACH-04',
+        lblNom: "Nom de l'équipement *",
+        phNom: 'Ex: Compresseur Atlas',
+        lblZone: 'Zone / Atelier *',
+        phZone: 'Ex: Atelier Conditionnement',
+        lblStatut: 'Statut initial',
+        stOp: 'Opérationnel',
+        stMaint: 'En maintenance',
+        stArret: "À l'arrêt",
+        lblCrit: 'Criticité (optionnel)',
+        crLow: 'Faible',
+        crMed: 'Moyenne',
+        crHigh: 'Haute',
+        crCrit: 'Critique',
+        lblDate: "Date d'arrivée à l'usine (optionnel)",
+        lblFab: 'Fabricant / Modèle (optionnel)',
+        phFab: 'Ex: Atlas Copco GA15',
+        lblSerie: 'N° de série (optionnel)',
+        phSerie: 'Ex: SN-2026-8841',
+        lblFreq: 'Fréquence préventive (optionnel)',
+        phFreq: 'Ex: Tous les 30 jours',
+        lblSpecs: 'Spécifications techniques (optionnel)',
+        phSpecs: 'Ex: 400V triphasé, 15 kW, 8 bars...',
+        lblNote: 'Note / État rapide (optionnel)',
+        phNote: 'Ex: RAS, filtre à surveiller...',
+        btnSaveMachine: 'Enregistrer la machine',
+        btnSaving: 'Enregistrement...',
+        fleetTitle: 'Parc Machines & Statuts en temps réel',
+        fleetDesc: 'Change le statut directement pour signaler un passage en maintenance/dépannage au bureau.',
+        btnPrintSel: 'Imprimer QR sélectionnés',
+        btnRefresh: 'Actualiser',
+        phSearch: 'Rechercher ID, nom, série...',
+        allStatuts: 'Tous les statuts',
+        allZones: 'Toutes les zones',
+        allCrits: 'Toutes criticités',
+        lblQrBase: 'URL de base <code>GMAO.html</code> encodée dans les QR codes',
+        loadingList: 'Chargement de la liste...',
+        loadingSheets: 'Chargement des données depuis Google Sheets...',
+        noMatchFilter: 'Aucune machine ne correspond aux filtres sélectionnés.',
+        thId: 'ID',
+        thNom: 'Nom',
+        thZone: 'Zone',
+        thCrit: 'Criticité',
+        thStatut: 'Statut / Dépannage',
+        thFiche: 'Fiche',
+        thEdit: 'Édition',
+        thQr: 'QR Code',
+        thAction: 'Action',
+        notePrefix: 'Note : ',
+        noZone: '--',
+        ficheLink: 'Fiche →',
+        btnEdit: 'Modifier',
+        btnQr: 'QR',
+        btnDelete: 'Supprimer',
+        maintLogTitle: 'Journal des Maintenances (Filtrage Période)',
+        maintLogDesc: "Consulte les interventions enregistrées sur la semaine, le mois ou tout l'historique.",
+        periodMonth: 'Ce mois',
+        periodWeek: 'Cette semaine (7 jours)',
+        periodToday: "Aujourd'hui",
+        periodAll: "Tout l'historique",
+        maintCountSuffix: 'intervention(s)',
+        maintLoading: 'Chargement des interventions...',
+        maintEmpty: 'Aucune intervention sur cette période.',
+        defaultInterv: 'Intervention',
+        editBadge: 'Édition',
+        editTitle: 'Modifier la machine',
+        editIdSub: 'Identifiant : ',
+        lblEditNom: 'Nom *',
+        lblEditZone: 'Zone *',
+        lblEditStatut: 'Statut',
+        lblEditCrit: 'Criticité',
+        lblEditDate: 'Date arrivée',
+        lblEditFab: 'Fabricant / Modèle',
+        lblEditSerie: 'N° de série',
+        lblEditFreq: 'Fréquence préventive',
+        lblEditSpecs: 'Spécifications',
+        lblEditNote: 'Note / État rapide',
+        btnCancel: 'Annuler',
+        btnSaveEdit: 'Enregistrer les modifications',
+        editSent: 'Modifications envoyées. Actualisation...',
+        qrModalTitle: 'Étiquette QR Machine',
+        qrModalSub: 'Prête à télécharger ou imprimer',
+        defaultWorkshop: 'Atelier',
+        btnDownloadPng: 'Télécharger PNG',
+        btnPrint: 'Imprimer',
+        qrLabelMachine: 'Machine : ',
+        qrLabelId: 'ID : ',
+        confirmDelete: (id, nom) => `Supprimer la machine ${id} (${nom || 'Sans nom'}) de l'onglet Machines ?\nLes interventions déjà enregistrées resteront conservées dans l'onglet Rapports.`,
+        alertSelectQr: 'Coche au moins une machine dans la liste pour imprimer un groupe de QR codes.',
+        addedSent: (id) => `Machine ${id} envoyée vers Google Sheets. Actualisation...`,
+        errPrefix: 'Erreur : ',
+        errUpdateStatus: 'Erreur de mise à jour statut : ',
+        errDelete: 'Erreur de suppression : ',
+        locale: 'fr-FR'
+      },
+      en: {
+        pageTitle: 'ATELIER QR — Maintenance Office',
+        hdrBadge: 'Maintenance Office',
+        hdrPortal: 'Portal',
+        hdrTitle: 'Fleet Supervision, Maintenance & QR Codes',
+        hdrTechBtn: 'Technician view',
+        kpiTotal: 'Total Fleet',
+        kpiArret: 'Stopped / Fault',
+        kpiMaint: 'In maintenance',
+        kpiOk: 'Operational',
+        kpiCrit: 'High/Crit. Severity',
+        alertsTitle: 'Active alerts: stopped or undergoing repair machines',
+        addTitle: 'Add a new machine',
+        lblId: 'Identifier (ID) *',
+        phId: 'e.g. MACH-04',
+        lblNom: 'Equipment name *',
+        phNom: 'e.g. Atlas Compressor',
+        lblZone: 'Zone / Workshop *',
+        phZone: 'e.g. Packaging Workshop',
+        lblStatut: 'Initial status',
+        stOp: 'Operational',
+        stMaint: 'In maintenance',
+        stArret: 'Stopped',
+        lblCrit: 'Severity (optional)',
+        crLow: 'Low',
+        crMed: 'Medium',
+        crHigh: 'High',
+        crCrit: 'Critical',
+        lblDate: 'Factory arrival date (optional)',
+        lblFab: 'Manufacturer / Model (optional)',
+        phFab: 'e.g. Atlas Copco GA15',
+        lblSerie: 'Serial number (optional)',
+        phSerie: 'e.g. SN-2026-8841',
+        lblFreq: 'Preventive frequency (optional)',
+        phFreq: 'e.g. Every 30 days',
+        lblSpecs: 'Technical specifications (optional)',
+        phSpecs: 'e.g. 400V 3-phase, 15 kW, 8 bar...',
+        lblNote: 'Note / Quick status (optional)',
+        phNote: 'e.g. OK, check filter...',
+        btnSaveMachine: 'Save machine',
+        btnSaving: 'Saving...',
+        fleetTitle: 'Machine Fleet & Real-Time Status',
+        fleetDesc: 'Change status directly to flag maintenance or repair to the office.',
+        btnPrintSel: 'Print selected QRs',
+        btnRefresh: 'Refresh',
+        phSearch: 'Search ID, name, serial...',
+        allStatuts: 'All statuses',
+        allZones: 'All zones',
+        allCrits: 'All severities',
+        lblQrBase: 'Base <code>GMAO.html</code> URL encoded in QR codes',
+        loadingList: 'Loading list...',
+        loadingSheets: 'Loading data from Google Sheets...',
+        noMatchFilter: 'No machine matches the selected filters.',
+        thId: 'ID',
+        thNom: 'Name',
+        thZone: 'Zone',
+        thCrit: 'Severity',
+        thStatut: 'Status / Repair',
+        thFiche: 'Sheet',
+        thEdit: 'Edit',
+        thQr: 'QR Code',
+        thAction: 'Action',
+        notePrefix: 'Note: ',
+        noZone: '--',
+        ficheLink: 'Sheet →',
+        btnEdit: 'Edit',
+        btnQr: 'QR',
+        btnDelete: 'Delete',
+        maintLogTitle: 'Maintenance Log (Period Filter)',
+        maintLogDesc: 'View recorded interventions for the week, month, or full history.',
+        periodMonth: 'This month',
+        periodWeek: 'This week (7 days)',
+        periodToday: 'Today',
+        periodAll: 'All history',
+        maintCountSuffix: 'intervention(s)',
+        maintLoading: 'Loading interventions...',
+        maintEmpty: 'No interventions for this period.',
+        defaultInterv: 'Intervention',
+        editBadge: 'Edit',
+        editTitle: 'Edit machine',
+        editIdSub: 'Identifier: ',
+        lblEditNom: 'Name *',
+        lblEditZone: 'Zone *',
+        lblEditStatut: 'Status',
+        lblEditCrit: 'Severity',
+        lblEditDate: 'Arrival date',
+        lblEditFab: 'Manufacturer / Model',
+        lblEditSerie: 'Serial number',
+        lblEditFreq: 'Preventive frequency',
+        lblEditSpecs: 'Specifications',
+        lblEditNote: 'Note / Quick status',
+        btnCancel: 'Cancel',
+        btnSaveEdit: 'Save changes',
+        editSent: 'Changes sent. Refreshing...',
+        qrModalTitle: 'Machine QR Label',
+        qrModalSub: 'Ready to download or print',
+        defaultWorkshop: 'Workshop',
+        btnDownloadPng: 'Download PNG',
+        btnPrint: 'Print',
+        qrLabelMachine: 'Machine: ',
+        qrLabelId: 'ID: ',
+        confirmDelete: (id, nom) => `Delete machine ${id} (${nom || 'Unnamed'}) from the Machines sheet?\nPreviously recorded interventions will remain in the Reports sheet.`,
+        alertSelectQr: 'Select at least one machine in the list to print a batch of QR codes.',
+        addedSent: (id) => `Machine ${id} sent to Google Sheets. Refreshing...`,
+        errPrefix: 'Error: ',
+        errUpdateStatus: 'Status update error: ',
+        errDelete: 'Delete error: ',
+        locale: 'en-US'
+      }
+    };
+
+    let currentLang = localStorage.getItem(LANG_STORAGE_KEY) === 'en' ? 'en' : 'fr';
+
+    const APPS_SCRIPT_URL_VAL = APPS_SCRIPT_URL;
+    let allMachines = [];
+    let allRapports = [];
+    let selectedQrIds = new Set();
+    let currentQrMachine = null;
+
+    const statusEl = document.getElementById('machines-status');
+    const tableWrap = document.getElementById('machines-table-wrap');
+    const tbody = document.getElementById('machines-tbody');
+    const qrBaseUrlInput = document.getElementById('qr-base-url');
+    const printStage = document.getElementById('print-stage');
+
+    const defaultGmaoUrl = new URL('GMAO.html', window.location.href).href;
+    qrBaseUrlInput.value = localStorage.getItem(QR_BASE_URL_STORAGE_KEY) || defaultGmaoUrl;
+
+    qrBaseUrlInput.addEventListener('change', () => {
+      localStorage.setItem(QR_BASE_URL_STORAGE_KEY, qrBaseUrlInput.value.trim());
+      updateSelectedQrCount();
+    });
+
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = String(str ?? '');
+      return div.innerHTML;
+    }
+
+    function normalizeDateInput(val) {
+      if (!val) return '';
+      const d = new Date(val);
+      if (isNaN(d.getTime())) {
+        const s = String(val).trim();
+        return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : '';
+      }
+      return d.toISOString().slice(0, 10);
+    }
+
+    function formatDateTime(val) {
+      if (!val) return '';
+      const d = new Date(val);
+      if (isNaN(d.getTime())) return String(val);
+      return d.toLocaleString(I18N[currentLang].locale, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    }
+
+    function buildMachineUrl(machineId) {
+      const rawBase = (qrBaseUrlInput.value || '').trim() || defaultGmaoUrl;
+      const url = new URL(rawBase, window.location.href);
+      url.searchParams.set('id', machineId);
+      return url.toString();
+    }
+
+    function buildQrPayload(machine) {
+      const t = I18N[currentLang];
+      const targetUrl = buildMachineUrl(machine.id);
+      const nom = (machine.nom || machine.id).trim();
+      return `${t.qrLabelMachine}${nom}\n${t.qrLabelId}${machine.id}\n${targetUrl}`;
+    }
+
+    function renderKpisAndAlerts(machines) {
+      const total = machines.length;
+      const arret = machines.filter(m => String(m.statut).toLowerCase().includes('arrêt') || String(m.statut).toLowerCase().includes('arret')).length;
+      const maint = machines.filter(m => String(m.statut).toLowerCase().includes('maintenance')).length;
+      const ok = machines.filter(m => String(m.statut).toLowerCase().includes('opérationnel') || String(m.statut).toLowerCase().includes('operationnel')).length;
+      const crit = machines.filter(m => ['critique', 'haute'].includes(String(m.criticite || '').toLowerCase())).length;
+
+      document.getElementById('kpi-total').textContent = total;
+      document.getElementById('kpi-arret').textContent = arret;
+      document.getElementById('kpi-maintenance').textContent = maint;
+      document.getElementById('kpi-ok').textContent = ok;
+      document.getElementById('kpi-crit').textContent = crit;
+
+      const alertMachines = machines.filter(m => {
+        const s = String(m.statut || '').toLowerCase();
+        return s.includes('arrêt') || s.includes('arret') || s.includes('maintenance');
+      });
+
+      const banner = document.getElementById('alerts-banner');
+      const alertsList = document.getElementById('alerts-list');
+      document.getElementById('alerts-count').textContent = alertMachines.length;
+
+      if (!alertMachines.length) {
+        banner.classList.add('hidden');
+        alertsList.innerHTML = '';
+        return;
+      }
+
+      banner.classList.remove('hidden');
+      alertsList.innerHTML = alertMachines.map(m => {
+        const isArret = String(m.statut).toLowerCase().includes('arrêt') || String(m.statut).toLowerCase().includes('arret');
+        const badgeStyle = isArret
+          ? 'bg-red-100 text-red-900 border-red-300'
+          : 'bg-amber-100 text-amber-950 border-amber-300';
+        return `
+          <a href="GMAO.html?id=${encodeURIComponent(m.id)}"
+             class="inline-flex items-center gap-1.5 text-xs font-mono-tech font-medium px-2.5 py-1 rounded border ${badgeStyle} hover:opacity-85">
+            <span>${escapeHtml(m.id)}</span>
+            <span>${escapeHtml(m.nom)}</span>
+            <span class="opacity-80">(${escapeHtml(m.statut)})</span>
+          </a>
+        `;
+      }).join('');
+    }
+
+    function populateZonesFilter(machines) {
+      const t = I18N[currentLang];
+      const select = document.getElementById('filter-zone');
+      const current = select.value;
+      const zones = [...new Set(machines.map(m => (m.zone || '').trim()).filter(Boolean))].sort();
+      select.innerHTML = `<option value="">${escapeHtml(t.allZones)}</option>`;
+      zones.forEach(z => {
+        const opt = document.createElement('option');
+        opt.value = z;
+        opt.textContent = z;
+        select.appendChild(opt);
+      });
+      select.value = zones.includes(current) ? current : '';
+    }
+
+    function getFilteredMachines() {
+      const q = (document.getElementById('search-machine').value || '').trim().toLowerCase();
+      const statutFilter = document.getElementById('filter-statut').value;
+      const zoneFilter = document.getElementById('filter-zone').value;
+      const critFilter = document.getElementById('filter-criticite').value;
+
+      return allMachines.filter(m => {
+        if (statutFilter && String(m.statut || '').trim() !== statutFilter) return false;
+        if (zoneFilter && String(m.zone || '').trim() !== zoneFilter) return false;
+        if (critFilter && String(m.criticite || 'Moyenne').trim() !== critFilter) return false;
+        if (q) {
+          const hay = `${m.id} ${m.nom} ${m.zone} ${m.numero_serie} ${m.fabricant_modele}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function updateSelectedQrCount() {
+      document.getElementById('selected-qr-count').textContent = selectedQrIds.size;
+    }
+
+    async function quickUpdateStatut(machine, newStatut) {
+      try {
+        await fetch(APPS_SCRIPT_URL_VAL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'update_machine',
+            id: machine.id,
+            statut: newStatut
+          })
+        });
+        setTimeout(() => loadDashboard(false), 900);
+      } catch (err) {
+        alert(`${I18N[currentLang].errUpdateStatus}${err.message}`);
+      }
+    }
+
+    async function deleteMachine(machine) {
+      const ok = confirm(I18N[currentLang].confirmDelete(machine.id, machine.nom));
+      if (!ok) return;
+
+      try {
+        await fetch(APPS_SCRIPT_URL_VAL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'delete_machine',
+            id: machine.id
+          })
+        });
+        selectedQrIds.delete(machine.id);
+        updateSelectedQrCount();
+        setTimeout(() => loadDashboard(false), 900);
+      } catch (err) {
+        alert(`${I18N[currentLang].errDelete}${err.message}`);
+      }
+    }
+
+    function renderMachinesTable() {
+      const t = I18N[currentLang];
+      const filtered = getFilteredMachines();
+      tbody.innerHTML = '';
+
+      if (!filtered.length) {
+        tableWrap.classList.add('hidden');
+        statusEl.classList.remove('hidden');
+        statusEl.textContent = allMachines.length ? t.noMatchFilter : t.loadingList;
+        return;
+      }
+
+      statusEl.classList.add('hidden');
+      tableWrap.classList.remove('hidden');
+
+      filtered.forEach(m => {
+        const idClean = String(m.id || '').trim();
+        const isChecked = selectedQrIds.has(idClean);
+
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-[#faf9f6]';
+        tr.innerHTML = `
+          <td class="py-2.5 px-3">
+            <input type="checkbox" class="qr-row-check rounded cursor-pointer" ${isChecked ? 'checked' : ''} />
+          </td>
+          <td class="py-2.5 pr-3 font-mono-tech text-xs font-semibold text-zinc-900">${escapeHtml(idClean)}</td>
+          <td class="py-2.5 pr-3">
+            <div class="font-medium text-zinc-900">${escapeHtml(m.nom || '')}</div>
+            ${m.note_etat ? `<div class="text-[11px] font-mono-tech text-amber-950 bg-amber-100/80 border border-amber-200 inline-block px-1.5 py-0.5 rounded mt-0.5">${escapeHtml(t.notePrefix)}${escapeHtml(m.note_etat)}</div>` : ''}
+          </td>
+          <td class="py-2.5 pr-3 text-zinc-600 text-xs">${escapeHtml(m.zone || t.noZone)}</td>
+          <td class="py-2.5 pr-3 text-xs font-mono-tech font-medium text-zinc-800">${escapeHtml(m.criticite || 'Moyenne')}</td>
+          <td class="py-2.5 pr-3">
+            <select class="quick-statut-select input-field px-2 py-1 text-xs font-mono-tech font-medium cursor-pointer">
+              <option value="Opérationnel" ${m.statut === 'Opérationnel' ? 'selected' : ''}>${escapeHtml(t.stOp)}</option>
+              <option value="En maintenance" ${m.statut === 'En maintenance' ? 'selected' : ''}>${escapeHtml(t.stMaint)}</option>
+              <option value="À l'arrêt" ${m.statut === "À l'arrêt" ? 'selected' : ''}>${escapeHtml(t.stArret)}</option>
+            </select>
+          </td>
+          <td class="py-2.5 pr-2">
+            <a href="GMAO.html?id=${encodeURIComponent(idClean)}" class="text-xs font-mono-tech font-medium text-amber-900 hover:text-zinc-900 underline underline-offset-2">
+              ${escapeHtml(t.ficheLink)}
+            </a>
+          </td>
+          <td class="py-2.5 pr-2">
+            <button type="button" class="btn-edit-machine text-xs font-mono-tech bg-white hover:bg-zinc-100 text-zinc-800 border border-zinc-300 px-2.5 py-1 rounded cursor-pointer">
+              ${escapeHtml(t.btnEdit)}
+            </button>
+          </td>
+          <td class="py-2.5 pr-2">
+            <button type="button" class="btn-open-qr text-xs font-mono-tech font-medium bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 px-2.5 py-1 rounded cursor-pointer">
+              ${escapeHtml(t.btnQr)}
+            </button>
+          </td>
+          <td class="py-2.5 pr-3">
+            <button type="button" class="btn-delete-machine text-xs font-mono-tech bg-red-50 hover:bg-red-100 text-red-800 border border-red-200 px-2.5 py-1 rounded cursor-pointer">
+              ${escapeHtml(t.btnDelete)}
+            </button>
+          </td>
+        `;
+
+        tr.querySelector('.qr-row-check').addEventListener('change', (ev) => {
+          if (ev.target.checked) selectedQrIds.add(idClean);
+          else selectedQrIds.delete(idClean);
+          updateSelectedQrCount();
+        });
+
+        tr.querySelector('.quick-statut-select').addEventListener('change', (ev) => {
+          quickUpdateStatut(m, ev.target.value);
+        });
+
+        tr.querySelector('.btn-edit-machine').addEventListener('click', () => {
+          openEditModal(m);
+        });
+
+        tr.querySelector('.btn-open-qr').addEventListener('click', () => {
+          openSingleQrModal(m);
+        });
+
+        tr.querySelector('.btn-delete-machine').addEventListener('click', () => {
+          deleteMachine(m);
+        });
+
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderMaintenances() {
+      const t = I18N[currentLang];
+      const period = document.getElementById('filter-period').value;
+      const listEl = document.getElementById('maint-list');
+      const countEl = document.getElementById('maint-count');
+
+      const now = new Date();
+      const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+      const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+
+      const filtered = allRapports.filter(r => {
+        if (period === 'all') return true;
+        const d = new Date(r.date_intervention);
+        if (isNaN(d.getTime())) return false;
+        if (period === 'today') return d >= startOfToday;
+        if (period === 'week') return d >= sevenDaysAgo;
+        if (period === 'month') return d >= startOfMonth;
+        return true;
+      });
+
+      countEl.textContent = `${filtered.length} ${t.maintCountSuffix}`;
+
+      if (!filtered.length) {
+        listEl.innerHTML = `<p class="text-zinc-500 italic">${escapeHtml(t.maintEmpty)}</p>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.slice(0, 30).map(r => `
+        <div class="border border-zinc-200 rounded-md p-3.5 bg-[#faf9f6] flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <a href="GMAO.html?id=${encodeURIComponent(r.machine_id)}" class="font-mono-tech text-xs font-semibold text-amber-950 bg-amber-100 border border-amber-200 px-2 py-0.5 rounded hover:bg-amber-200">${escapeHtml(r.machine_id)}</a>
+              <span class="text-xs font-mono-tech font-medium px-2 py-0.5 rounded bg-white border border-zinc-200 text-zinc-800">${escapeHtml(r.type || t.defaultInterv)}</span>
+              <span class="text-xs font-mono-tech text-zinc-500">${escapeHtml(formatDateTime(r.date_intervention))}</span>
+            </div>
+            <p class="text-sm text-zinc-800 mt-1.5">${escapeHtml(r.desc || '')}</p>
+          </div>
+          <span class="text-xs font-mono-tech text-zinc-700 font-medium">${escapeHtml(r.tech || t.noZone)}</span>
+        </div>
+      `).join('');
+    }
+
+    // --- Modale édition machine ---
+    const editModal = document.getElementById('edit-modal');
+    function openEditModal(m) {
+      document.getElementById('edit-id').value = m.id;
+      document.getElementById('edit-sub').textContent = `${I18N[currentLang].editIdSub}${m.id}`;
+      document.getElementById('edit-nom').value = m.nom || '';
+      document.getElementById('edit-zone').value = m.zone || '';
+      document.getElementById('edit-statut').value = m.statut || 'Opérationnel';
+      document.getElementById('edit-criticite').value = m.criticite || 'Moyenne';
+      document.getElementById('edit-date-arrivee').value = normalizeDateInput(m.date_arrivee);
+      document.getElementById('edit-fabricant').value = m.fabricant_modele || '';
+      document.getElementById('edit-serie').value = m.numero_serie || '';
+      document.getElementById('edit-frequence').value = m.frequence_preventive || '';
+      document.getElementById('edit-specs').value = m.specs || '';
+      document.getElementById('edit-note').value = m.note_etat || '';
+      document.getElementById('edit-feedback').classList.add('hidden');
+      editModal.classList.remove('hidden');
+      editModal.classList.add('flex');
+    }
+
+    function closeEditModal() {
+      editModal.classList.add('hidden');
+      editModal.classList.remove('flex');
+    }
+
+    document.getElementById('btn-close-edit').addEventListener('click', closeEditModal);
+    document.getElementById('btn-cancel-edit').addEventListener('click', closeEditModal);
+    editModal.addEventListener('click', (e) => { if (e.target === editModal) closeEditModal(); });
+
+    document.getElementById('edit-machine-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const t = I18N[currentLang];
+      const btn = document.getElementById('btn-save-edit');
+      const fb = document.getElementById('edit-feedback');
+      const payload = {
+        action: 'update_machine',
+        id: document.getElementById('edit-id').value.trim().toUpperCase(),
+        nom: document.getElementById('edit-nom').value.trim(),
+        zone: document.getElementById('edit-zone').value.trim(),
+        statut: document.getElementById('edit-statut').value,
+        criticite: document.getElementById('edit-criticite').value,
+        date_arrivee: document.getElementById('edit-date-arrivee').value,
+        fabricant_modele: document.getElementById('edit-fabricant').value.trim(),
+        numero_serie: document.getElementById('edit-serie').value.trim(),
+        frequence_preventive: document.getElementById('edit-frequence').value.trim(),
+        specs: document.getElementById('edit-specs').value.trim(),
+        note_etat: document.getElementById('edit-note').value.trim()
+      };
+
+      btn.disabled = true;
+      btn.textContent = t.btnSaving;
+      try {
+        await fetch(APPS_SCRIPT_URL_VAL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        fb.className = 'text-xs font-mono-tech rounded px-3 py-2 bg-emerald-50 text-emerald-900 border border-emerald-200 font-medium';
+        fb.textContent = t.editSent;
+        fb.classList.remove('hidden');
+        setTimeout(() => {
+          closeEditModal();
+          loadDashboard(false);
+        }, 1000);
+      } catch (err) {
+        fb.className = 'text-xs font-mono-tech rounded px-3 py-2 bg-red-50 text-red-800 border border-red-200 font-medium';
+        fb.textContent = `${t.errPrefix}${err.message}`;
+        fb.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = t.btnSaveEdit;
+      }
+    });
+
+    // --- QR Code individuel & impression groupée ---
+    const qrModal = document.getElementById('qr-modal');
+    const qrCanvasContainer = document.getElementById('qr-canvas-container');
+
+    function openSingleQrModal(m) {
+      currentQrMachine = m;
+      const qrPayload = buildQrPayload(m);
+      document.getElementById('qr-modal-zone').textContent = m.zone || I18N[currentLang].defaultWorkshop;
+      document.getElementById('qr-modal-nom').textContent = m.nom || m.id;
+      document.getElementById('qr-modal-id').textContent = m.id;
+      document.getElementById('qr-modal-payload').textContent = qrPayload;
+
+      qrCanvasContainer.innerHTML = '';
+      new QRCode(qrCanvasContainer, {
+        text: qrPayload,
+        width: 190,
+        height: 190,
+        colorDark: '#18181b',
+        colorLight: '#ffffff',
+        correctLevel: QRCode.CorrectLevel.M
+      });
+
+      qrModal.classList.remove('hidden');
+      qrModal.classList.add('flex');
+    }
+
+    function closeQrModal() {
+      qrModal.classList.add('hidden');
+      qrModal.classList.remove('flex');
+      currentQrMachine = null;
+    }
+
+    document.getElementById('btn-close-qr').addEventListener('click', closeQrModal);
+    qrModal.addEventListener('click', (e) => { if (e.target === qrModal) closeQrModal(); });
+
+    document.getElementById('btn-download-qr').addEventListener('click', () => {
+      if (!currentQrMachine) return;
+      const canvas = qrCanvasContainer.querySelector('canvas');
+      const img = qrCanvasContainer.querySelector('img');
+      const dataUrl = canvas ? canvas.toDataURL('image/png') : (img ? img.src : '');
+      if (!dataUrl) return;
+      const link = document.createElement('a');
+      link.href = dataUrl;
+      link.download = `QR_${currentQrMachine.id}.png`;
+      link.click();
+    });
+
+    document.getElementById('btn-print-qr').addEventListener('click', () => {
+      if (!currentQrMachine) return;
+      printStage.innerHTML = '';
+      const card = document.createElement('div');
+      card.className = 'print-label-card border border-zinc-900 rounded-md p-4 bg-white flex flex-col items-center text-center gap-2 max-w-xs mx-auto';
+      card.innerHTML = `
+        <span class="text-xs font-mono-tech font-semibold uppercase">${escapeHtml(currentQrMachine.zone || I18N[currentLang].defaultWorkshop)}</span>
+        <p class="text-base font-bold">${escapeHtml(currentQrMachine.nom || currentQrMachine.id)}</p>
+        <p class="text-xs font-mono-tech font-semibold">${escapeHtml(currentQrMachine.id)}</p>
+        <div class="p-2"></div>
+        <pre class="text-[10px] font-mono-tech whitespace-pre-wrap break-all text-left w-full">${escapeHtml(buildQrPayload(currentQrMachine))}</pre>
+      `;
+      printStage.appendChild(card);
+      new QRCode(card.querySelector('div'), {
+        text: buildQrPayload(currentQrMachine),
+        width: 180,
+        height: 180,
+        colorDark: '#18181b',
+        colorLight: '#ffffff',
+        correctLevel: QRCode.CorrectLevel.M
+      });
+      setTimeout(() => window.print(), 150);
+    });
+
+    document.getElementById('select-all-qr').addEventListener('change', (e) => {
+      const visible = getFilteredMachines();
+      if (e.target.checked) visible.forEach(m => selectedQrIds.add(m.id));
+      else visible.forEach(m => selectedQrIds.delete(m.id));
+      updateSelectedQrCount();
+      renderMachinesTable();
+    });
+
+    document.getElementById('btn-print-selected-qr').addEventListener('click', () => {
+      const targets = allMachines.filter(m => selectedQrIds.has(m.id));
+      if (!targets.length) {
+        alert(I18N[currentLang].alertSelectQr);
+        return;
+      }
+
+      printStage.innerHTML = `<div class="grid grid-cols-2 sm:grid-cols-3 gap-4"></div>`;
+      const grid = printStage.firstElementChild;
+
+      targets.forEach(m => {
+        const card = document.createElement('div');
+        card.className = 'print-label-card border border-zinc-900 rounded-md p-3 bg-white flex flex-col items-center text-center gap-1.5';
+        card.innerHTML = `
+          <span class="text-[10px] font-mono-tech font-semibold uppercase">${escapeHtml(m.zone || I18N[currentLang].defaultWorkshop)}</span>
+          <p class="text-sm font-bold">${escapeHtml(m.nom || m.id)}</p>
+          <p class="text-xs font-mono-tech font-semibold">${escapeHtml(m.id)}</p>
+          <div class="qr-slot p-1"></div>
+          <pre class="text-[9px] font-mono-tech whitespace-pre-wrap break-all text-left w-full">${escapeHtml(buildQrPayload(m))}</pre>
+        `;
+        grid.appendChild(card);
+        new QRCode(card.querySelector('.qr-slot'), {
+          text: buildQrPayload(m),
+          width: 145,
+          height: 145,
+          colorDark: '#18181b',
+          colorLight: '#ffffff',
+          correctLevel: QRCode.CorrectLevel.M
+        });
+      });
+
+      setTimeout(() => window.print(), 200);
+    });
+
+    function applyLanguage(lang) {
+      currentLang = lang === 'en' ? 'en' : 'fr';
+      localStorage.setItem(LANG_STORAGE_KEY, currentLang);
+      document.documentElement.lang = currentLang;
+
+      const t = I18N[currentLang];
+      document.title = t.pageTitle;
+      document.getElementById('hdr-badge').textContent = t.hdrBadge;
+      document.getElementById('hdr-portal').textContent = t.hdrPortal;
+      document.getElementById('hdr-title').textContent = t.hdrTitle;
+      document.getElementById('hdr-tech-btn').textContent = t.hdrTechBtn;
+      document.getElementById('kpi-total-label').textContent = t.kpiTotal;
+      document.getElementById('kpi-arret-label').textContent = t.kpiArret;
+      document.getElementById('kpi-maint-label').textContent = t.kpiMaint;
+      document.getElementById('kpi-ok-label').textContent = t.kpiOk;
+      document.getElementById('kpi-crit-label').textContent = t.kpiCrit;
+      document.getElementById('alerts-title').textContent = t.alertsTitle;
+      document.getElementById('add-machine-title').textContent = t.addTitle;
+      document.getElementById('lbl-m-id').textContent = t.lblId;
+      document.getElementById('m-id').placeholder = t.phId;
+      document.getElementById('lbl-m-nom').textContent = t.lblNom;
+      document.getElementById('m-nom').placeholder = t.phNom;
+      document.getElementById('lbl-m-zone').textContent = t.lblZone;
+      document.getElementById('m-zone').placeholder = t.phZone;
+      document.getElementById('lbl-m-statut').textContent = t.lblStatut;
+      document.getElementById('lbl-m-criticite').textContent = t.lblCrit;
+      document.getElementById('lbl-m-date').textContent = t.lblDate;
+      document.getElementById('lbl-m-fab').textContent = t.lblFab;
+      document.getElementById('m-fabricant').placeholder = t.phFab;
+      document.getElementById('lbl-m-serie').textContent = t.lblSerie;
+      document.getElementById('m-serie').placeholder = t.phSerie;
+      document.getElementById('lbl-m-freq').textContent = t.lblFreq;
+      document.getElementById('m-frequence').placeholder = t.phFreq;
+      document.getElementById('lbl-m-specs').textContent = t.lblSpecs;
+      document.getElementById('m-specs').placeholder = t.phSpecs;
+      document.getElementById('lbl-m-note').textContent = t.lblNote;
+      document.getElementById('m-note').placeholder = t.phNote;
+      document.getElementById('m-submit-label').textContent = t.btnSaveMachine;
+      document.getElementById('fleet-title').textContent = t.fleetTitle;
+      document.getElementById('fleet-desc').textContent = t.fleetDesc;
+      document.getElementById('btn-print-sel-label').textContent = t.btnPrintSel;
+      document.getElementById('btn-refresh').textContent = t.btnRefresh;
+      document.getElementById('search-machine').placeholder = t.phSearch;
+      document.getElementById('lbl-qr-base').innerHTML = t.lblQrBase;
+      document.getElementById('th-id').textContent = t.thId;
+      document.getElementById('th-nom').textContent = t.thNom;
+      document.getElementById('th-zone').textContent = t.thZone;
+      document.getElementById('th-crit').textContent = t.thCrit;
+      document.getElementById('th-statut').textContent = t.thStatut;
+      document.getElementById('th-fiche').textContent = t.thFiche;
+      document.getElementById('th-edit').textContent = t.thEdit;
+      document.getElementById('th-qr').textContent = t.thQr;
+      document.getElementById('th-action').textContent = t.thAction;
+      document.getElementById('maint-log-title').textContent = t.maintLogTitle;
+      document.getElementById('maint-log-desc').textContent = t.maintLogDesc;
+      document.getElementById('edit-badge').textContent = t.editBadge;
+      document.getElementById('edit-modal-title').textContent = t.editTitle;
+      document.getElementById('lbl-edit-nom').textContent = t.lblEditNom;
+      document.getElementById('lbl-edit-zone').textContent = t.lblEditZone;
+      document.getElementById('lbl-edit-statut').textContent = t.lblEditStatut;
+      document.getElementById('lbl-edit-crit').textContent = t.lblEditCrit;
+      document.getElementById('lbl-edit-date').textContent = t.lblEditDate;
+      document.getElementById('lbl-edit-fab').textContent = t.lblEditFab;
+      document.getElementById('lbl-edit-serie').textContent = t.lblEditSerie;
+      document.getElementById('lbl-edit-freq').textContent = t.lblEditFreq;
+      document.getElementById('lbl-edit-specs').textContent = t.lblEditSpecs;
+      document.getElementById('lbl-edit-note').textContent = t.lblEditNote;
+      document.getElementById('btn-cancel-edit').textContent = t.btnCancel;
+      document.getElementById('btn-save-edit').textContent = t.btnSaveEdit;
+      document.getElementById('qr-modal-title').textContent = t.qrModalTitle;
+      document.getElementById('qr-modal-sub').textContent = t.qrModalSub;
+      document.getElementById('btn-download-qr').textContent = t.btnDownloadPng;
+      document.getElementById('btn-print-qr').textContent = t.btnPrint;
+
+      const mStatut = document.getElementById('m-statut');
+      mStatut.options[0].text = t.stOp;
+      mStatut.options[1].text = t.stMaint;
+      mStatut.options[2].text = t.stArret;
+
+      const mCrit = document.getElementById('m-criticite');
+      mCrit.options[0].text = t.crLow;
+      mCrit.options[1].text = t.crMed;
+      mCrit.options[2].text = t.crHigh;
+      mCrit.options[3].text = t.crCrit;
+
+      const fStatut = document.getElementById('filter-statut');
+      fStatut.options[0].text = t.allStatuts;
+      fStatut.options[1].text = t.stOp;
+      fStatut.options[2].text = t.stMaint;
+      fStatut.options[3].text = t.stArret;
+
+      const fCrit = document.getElementById('filter-criticite');
+      fCrit.options[0].text = t.allCrits;
+      fCrit.options[1].text = t.crCrit;
+      fCrit.options[2].text = t.crHigh;
+      fCrit.options[3].text = t.crMed;
+      fCrit.options[4].text = t.crLow;
+
+      const fPeriod = document.getElementById('filter-period');
+      fPeriod.options[0].text = t.periodMonth;
+      fPeriod.options[1].text = t.periodWeek;
+      fPeriod.options[2].text = t.periodToday;
+      fPeriod.options[3].text = t.periodAll;
+
+      const eStatut = document.getElementById('edit-statut');
+      eStatut.options[0].text = t.stOp;
+      eStatut.options[1].text = t.stMaint;
+      eStatut.options[2].text = t.stArret;
+
+      const eCrit = document.getElementById('edit-criticite');
+      eCrit.options[0].text = t.crLow;
+      eCrit.options[1].text = t.crMed;
+      eCrit.options[2].text = t.crHigh;
+      eCrit.options[3].text = t.crCrit;
+
+      const frBtn = document.getElementById('lang-fr');
+      const enBtn = document.getElementById('lang-en');
+      frBtn.className = currentLang === 'fr'
+        ? 'px-2.5 py-1 rounded-[3px] cursor-pointer transition bg-zinc-900 text-white'
+        : 'px-2.5 py-1 rounded-[3px] cursor-pointer transition text-zinc-700 hover:text-zinc-900';
+      enBtn.className = currentLang === 'en'
+        ? 'px-2.5 py-1 rounded-[3px] cursor-pointer transition bg-zinc-900 text-white'
+        : 'px-2.5 py-1 rounded-[3px] cursor-pointer transition text-zinc-700 hover:text-zinc-900';
+
+      populateZonesFilter(allMachines);
+      renderMachinesTable();
+      renderMaintenances();
+      if (currentQrMachine) {
+        const payload = buildQrPayload(currentQrMachine);
+        document.getElementById('qr-modal-zone').textContent = currentQrMachine.zone || t.defaultWorkshop;
+        document.getElementById('qr-modal-payload').textContent = payload;
+      }
+    }
+
+    document.getElementById('lang-fr').addEventListener('click', () => applyLanguage('fr'));
+    document.getElementById('lang-en').addEventListener('click', () => applyLanguage('en'));
+
+    // --- Chargement & événements ---
+    async function loadDashboard(showLoading = true) {
+      if (showLoading) {
+        statusEl.classList.remove('hidden');
+        statusEl.textContent = I18N[currentLang].loadingSheets;
+        tableWrap.classList.add('hidden');
+      }
+
+      try {
+        const res = await fetch(APPS_SCRIPT_URL_VAL);
+        const data = await res.json();
+        allMachines = data.machines || [];
+        allRapports = data.rapports || [];
+
+        renderKpisAndAlerts(allMachines);
+        populateZonesFilter(allMachines);
+        renderMachinesTable();
+        renderMaintenances();
+      } catch (err) {
+        statusEl.innerHTML = `<span class="text-red-800 font-semibold">${escapeHtml(I18N[currentLang].errPrefix)}</span> ${escapeHtml(err.message)}`;
+      }
+    }
+
+    document.getElementById('btn-refresh').addEventListener('click', () => loadDashboard(true));
+    document.getElementById('search-machine').addEventListener('input', renderMachinesTable);
+    document.getElementById('filter-statut').addEventListener('change', renderMachinesTable);
+    document.getElementById('filter-zone').addEventListener('change', renderMachinesTable);
+    document.getElementById('filter-criticite').addEventListener('change', renderMachinesTable);
+    document.getElementById('filter-period').addEventListener('change', renderMaintenances);
+
+    document.querySelectorAll('.kpi-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const st = btn.getAttribute('data-quick-statut');
+        const cr = btn.getAttribute('data-quick-crit');
+        document.getElementById('filter-statut').value = st || '';
+        document.getElementById('filter-criticite').value = cr || '';
+        renderMachinesTable();
+      });
+    });
+
+    document.getElementById('machine-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const t = I18N[currentLang];
+      const feedback = document.getElementById('m-feedback');
+      const btn = document.getElementById('m-submit-btn');
+
+      const payload = {
+        action: 'add_machine',
+        id: document.getElementById('m-id').value.trim().toUpperCase(),
+        nom: document.getElementById('m-nom').value.trim(),
+        zone: document.getElementById('m-zone').value.trim(),
+        statut: document.getElementById('m-statut').value,
+        criticite: document.getElementById('m-criticite').value,
+        date_arrivee: document.getElementById('m-date-arrivee').value,
+        fabricant_modele: document.getElementById('m-fabricant').value.trim(),
+        numero_serie: document.getElementById('m-serie').value.trim(),
+        frequence_preventive: document.getElementById('m-frequence').value.trim(),
+        specs: document.getElementById('m-specs').value.trim(),
+        note_etat: document.getElementById('m-note').value.trim()
+      };
+
+      btn.disabled = true;
+      btn.textContent = t.btnSaving;
+      feedback.classList.add('hidden');
+
+      try {
+        await fetch(APPS_SCRIPT_URL_VAL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+
+        document.getElementById('machine-form').reset();
+        feedback.className = 'text-sm font-mono-tech font-medium rounded px-3.5 py-2.5 bg-emerald-50 text-emerald-900 border border-emerald-200';
+        feedback.textContent = t.addedSent(payload.id);
+        feedback.classList.remove('hidden');
+
+        setTimeout(() => loadDashboard(false), 1200);
+      } catch (err) {
+        feedback.className = 'text-sm font-mono-tech font-medium rounded px-3.5 py-2.5 bg-red-50 text-red-800 border border-red-200';
+        feedback.textContent = `${t.errPrefix}${err.message}`;
+        feedback.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<span id="m-submit-label">${escapeHtml(t.btnSaveMachine)}</span><span>→</span>`;
+      }
+    });
+
+    applyLanguage(currentLang);
+    loadDashboard(true);
+  </script>
+</body>
+</html>
